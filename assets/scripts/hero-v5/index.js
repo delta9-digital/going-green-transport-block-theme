@@ -73,6 +73,116 @@ const initReviews = (carousel) => {
 	start();
 };
 
+/**
+ * One card height for every step (desktop, where the card sits beside the intro and is centred on it): the steps
+ * without stops (01 Your Details, 03 Get Quote) set the height, and a shorter step gets the difference as space above
+ * its buttons (--ggt-step-pad, _hero.scss), so the buttons stay put. Pickups & Drop-offs only grows the card once its
+ * rows need more room than that.
+ *
+ * @param {HTMLFormElement} form Quote form.
+ */
+const equalSteps = (form) => {
+	const fields = form.querySelector('.es-form__fields');
+	const steps = [...form.querySelectorAll('.es-step')];
+
+	if (!fields || steps.length < 2 || typeof ResizeObserver === 'undefined') {
+		return;
+	}
+
+	const wide = window.matchMedia('(min-width: 961px)');
+	const isReference = (step) => !step.querySelector('.es-field--repeater');
+	const inner = (step) => step.querySelector('.es-step__inner') || step;
+	const padOf = (step) => parseFloat(step.style.getPropertyValue('--ggt-step-pad')) || 0;
+	// Height without the added space: switch it off, measure (forces layout), put it back.
+	const natural = (step) => {
+		const pad = step.style.getPropertyValue('--ggt-step-pad');
+		step.style.setProperty('--ggt-step-pad', '0px');
+		const height = inner(step).getBoundingClientRect().height;
+		if (pad) {
+			step.style.setProperty('--ggt-step-pad', pad);
+		} else {
+			step.style.removeProperty('--ggt-step-pad');
+		}
+		return height;
+	};
+	let reference = 0;
+
+	fields.style.position = 'relative';
+
+	// Hidden steps are display:none, so lay each one out off-screen (same width) just long enough to measure it.
+	const measure = () => {
+		reference = 0;
+		steps.filter(isReference).forEach((step) => {
+			const active = step.classList.contains('es-form-is-active');
+			if (!active) {
+				step.style.cssText += ';display:block;position:absolute;inset-inline:0;top:0;visibility:hidden';
+			}
+			reference = Math.max(reference, natural(step));
+			if (!active) {
+				['display', 'position', 'inset-inline', 'top', 'visibility'].forEach((prop) => step.style.removeProperty(prop));
+			}
+		});
+		form.dataset.ggtStepHeight = String(Math.round(reference));
+	};
+
+	const apply = () => {
+		steps.forEach((step) => {
+			const active = step.classList.contains('es-form-is-active');
+			if (!wide.matches || !active) {
+				step.style.removeProperty('--ggt-step-pad');
+				return;
+			}
+			const height = natural(step);
+			// Content that arrives later (the Turnstile widget in 03) can make 01 or 03 taller: that becomes the height.
+			// Error messages don't (they go away).
+			if (isReference(step) && height > reference && !step.querySelector('.es-form-has-error')) {
+				reference = height;
+				form.dataset.ggtStepHeight = String(Math.round(reference));
+			}
+			const pad = Math.max(0, Math.round(reference - height));
+			if (pad !== padOf(step)) {
+				step.style.setProperty('--ggt-step-pad', `${pad}px`);
+			}
+		});
+	};
+
+	const refresh = () => {
+		if (wide.matches) {
+			measure();
+		}
+		apply();
+	};
+
+	// The active step changes size (errors, added drop-offs, Done/Edit): re-pad it. The step switches: re-pad.
+	const resize = new ResizeObserver(() => window.requestAnimationFrame(apply));
+	steps.forEach((step) => resize.observe(inner(step)));
+	// A step switch or new content (the Turnstile widget lands in 03 after load; stop rows come and go): measure 01 and
+	// 03 again, then pad the active step. Class changes inside a step only re-pad it.
+	let current = form.querySelector('.es-step.es-form-is-active');
+	let queued = 0;
+	new MutationObserver((records) => {
+		window.cancelAnimationFrame(queued);
+		queued = window.requestAnimationFrame(() => {
+			const active = form.querySelector('.es-step.es-form-is-active');
+			if (active !== current || records.some((record) => record.type === 'childList')) {
+				current = active;
+				refresh();
+			} else {
+				apply();
+			}
+		});
+	}).observe(fields, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+
+	let frame = 0;
+	window.addEventListener('resize', () => {
+		window.cancelAnimationFrame(frame);
+		frame = window.requestAnimationFrame(refresh);
+	});
+	wide.addEventListener?.('change', refresh);
+	document.fonts?.ready.then(refresh);
+	refresh();
+};
+
 const initQuoteCard = (card) => {
 	const form = card.querySelector('form');
 	const panel = card.querySelector('.ggt-hero-form__success');
@@ -82,6 +192,8 @@ const initQuoteCard = (card) => {
 	}
 
 	const heading = panel.querySelector('h3');
+
+	equalSteps(form);
 
 	// Errors: the plugin's global message becomes the alert; steps: announce and focus the new step's first field,
 	// or the first invalid field when a step is refused.

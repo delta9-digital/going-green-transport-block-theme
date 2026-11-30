@@ -425,9 +425,14 @@ $ggt-mn-outline: url("data:image/svg+xml,%3Csvg fill='%23133F2D' xmlns='http://w
 
 	// Actions: full-width primary (forest, lime, 10px radius, Roboto 800 15px), Back outlined to its left.
 	.es-block-forms--quote .es-step__navigation {
-		margin-block-start: 8px;
 		padding-block-start: 0;
 		border: 0;
+	}
+
+	// --ggt-step-pad (hero-v5 script, desktop): space above the buttons that keeps a shorter step as tall as the
+	// taller of 01 and 03. (The navigation is also an .es-field, which the step grid above resets to margin 0.)
+	.es-block-forms--quote .es-step__inner > .es-field.es-step__navigation {
+		margin-block-start: var(--ggt-step-pad, 0px);
 	}
 
 	.es-block-forms--quote .es-step__navigation-inner {
@@ -450,6 +455,7 @@ $ggt-mn-outline: url("data:image/svg+xml,%3Csvg fill='%23133F2D' xmlns='http://w
 		> .es-goinggreen-turnstile {
 			flex: 1 0 100%;
 			order: -1;
+			min-height: 65px; // the widget's own height, held before it renders so the step height is right from the start
 			margin: 0 0 4px;
 		}
 	}
