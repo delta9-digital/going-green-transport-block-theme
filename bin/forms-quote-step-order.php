@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Quote forms: Your Details first (with the cannabis business type), step 03 "Submit" last (service type, SMS consent,
- * submit button).
+ * Quote forms: Your Details first (with the cannabis business type), step 03 "Get Quote" last (service type, SMS
+ * consent, submit button).
  *
  * Usage (WP-CLI):
  *   wp eval-file bin/forms-quote-step-order.php [dry-run]
@@ -10,17 +10,18 @@
  * Saved Forms posts keep their own copy of each block. This brings the quote forms in line with the Going Green
  * integration in the forms plugin (delta9-digital-forms, Goinggreen.php getQuoteFields), section order:
  *   01 Your Details (contact fields, cannabis business type right after Business name)
- *   02 Stops (pickups and drop-offs)
- *   03 Submit (service tier, SMS consent) + submit button
+ *   02 Pickups & Drop-offs
+ *   03 Get Quote (service tier, SMS consent) + submit button
  *
  * Multi-step form: the step blocks move with their fields; Your Details gets Continue (no Back), Service Type gets
  * Back (no Continue). Single page form: the data-section-number on each section's first field is renumbered.
  * Anything that is not a known section field stays with the section it sits in; the submit button always ends up last.
  *
- * Section titles: 02 used to be "Pickups & Drop-offs" (now "Stops"), 03 "Service Type" (now "Submit").
+ * Section titles (user, 2026-11-30): 02 "Pickups & Drop-offs" (was briefly "Stops"), 03 "Get Quote" (was "Service Type",
+ * then "Submit"). The forms plugin's own template (Goinggreen.php) still names 03 "Submit" for new forms.
  * Also run it on forms already reordered by an earlier version: it moves the business type and the SMS consent.
  *
- * Idempotent (skips forms already in this order); saves with wp_update_post (keeps a revision to roll back to).
+ * Idempotent (skips forms already in this order). Forms posts keep no revisions: back up the database first.
  *
  * @package GoingGreenTransportBlockTheme
  */
@@ -34,10 +35,11 @@ if (!defined('WP_CLI') || !WP_CLI) {
 $ggtDryRun = in_array('dry-run', $args ?? [], true);
 
 $ggtOrder = ['details', 'stops', 'service'];
-$ggtLabels = ['details' => 'Your Details', 'stops' => 'Stops', 'service' => 'Submit'];
+$ggtLabels = ['details' => 'Your Details', 'stops' => 'Pickups & Drop-offs', 'service' => 'Get Quote'];
 $ggtTitles = [
 	'Service Type' => 'service',
 	'Submit' => 'service',
+	'Get Quote' => 'service',
 	'Pickups & Drop-offs' => 'stops',
 	'Stops' => 'stops',
 	'Your Details' => 'details',
@@ -156,7 +158,7 @@ foreach ($ggtForms as $ggtForm) {
 				}
 			}
 
-			// Step labels / single page section titles: Your Details, Stops, Submit.
+			// Step labels / single page section titles: Your Details, Pickups & Drop-offs, Get Quote.
 			foreach ($ggtOrder as $index => $key) {
 				foreach ($groups[$key] as &$child) {
 					$attrs = &$child['attrs'];
@@ -248,4 +250,4 @@ foreach ($ggtForms as $ggtForm) {
 	$ggtChanged++;
 }
 
-WP_CLI::success($ggtDryRun ? 'Dry run done.' : ($ggtChanged ? "{$ggtChanged} form(s) updated (revisions kept)." : 'Nothing to update.'));
+WP_CLI::success($ggtDryRun ? 'Dry run done.' : ($ggtChanged ? "{$ggtChanged} form(s) updated." : 'Nothing to update.'));

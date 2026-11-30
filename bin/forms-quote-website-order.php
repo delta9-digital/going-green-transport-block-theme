@@ -115,7 +115,7 @@ foreach ($ggtForms as $ggtForm) {
 		WP_CLI::error($result->get_error_message());
 	}
 
-	WP_CLI::log(sprintf('Form %d "%s": Website moved before Cannabis business type (revision kept).', $ggtForm->ID, $ggtForm->post_title));
+	WP_CLI::log(sprintf('Form %d "%s": Website moved before Cannabis business type.', $ggtForm->ID, $ggtForm->post_title));
 }
 
 WP_CLI::success(sprintf('%d form(s) %s.', $ggtChanged, $ggtDryRun ? 'would change' : 'changed'));
