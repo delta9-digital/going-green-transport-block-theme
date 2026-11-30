@@ -111,10 +111,13 @@ const equalSteps = (form) => {
 
 	// Hidden steps are display:none, so lay each one out off-screen (same width) just long enough to measure it. The
 	// stops step counts only as it first opens (one empty pickup and drop-off): its later growth is what may grow the card.
-	let firstStops = null;
+	// It is re-measured (fonts, layout settling) until the visitor first opens it, then kept.
+	let firstStops = 0;
+	let stopsOpened = false;
 	const measure = () => {
 		reference = 0;
-		const measured = firstStops === null ? steps : steps.filter(isReference);
+		let stops = 0;
+		const measured = stopsOpened ? steps.filter(isReference) : steps;
 		measured.forEach((step) => {
 			const active = step.classList.contains('es-form-is-active');
 			if (!active) {
@@ -124,13 +127,16 @@ const equalSteps = (form) => {
 			if (isReference(step)) {
 				reference = Math.max(reference, height);
 			} else {
-				firstStops = Math.max(firstStops || 0, height);
+				stops = Math.max(stops, height);
 			}
 			if (!active) {
 				['display', 'position', 'inset-inline', 'top', 'visibility'].forEach((prop) => step.style.removeProperty(prop));
 			}
 		});
-		reference = Math.max(reference, firstStops || 0);
+		if (!stopsOpened) {
+			firstStops = stops;
+		}
+		reference = Math.max(reference, firstStops);
 		form.dataset.ggtStepHeight = String(Math.round(reference));
 	};
 
@@ -176,6 +182,9 @@ const equalSteps = (form) => {
 			if (active !== current || records.some((record) => record.type === 'childList')) {
 				current = active;
 				refresh();
+				if (active && !isReference(active)) {
+					stopsOpened = true;
+				}
 			} else {
 				apply();
 			}
