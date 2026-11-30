@@ -152,7 +152,8 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 	}
 }
 
-.ggt-hdr__menu .wp-block-navigation-item__content:hover {
+// Top-level links only: the Pricing / Services panels keep their own lime hover with forest text.
+.ggt-hdr__menu .wp-block-navigation__container > .wp-block-navigation-item > .wp-block-navigation-item__content:hover {
 	color: var(--wp--preset--color--green-500);
 }
 
