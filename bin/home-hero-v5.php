@@ -10,7 +10,7 @@
  * Replaces the homepage `.ggt-sec--hero` section, whichever earlier version it is (photo slot, one column, or
  * bin/home-hero-two-col.php), including the white trust strip under it (its labels are now the hero pills). The
  * section keeps its anchor (#top) and classes; it gains `ggt-hero-v5`. The right column is a `.ggt-hero-form-slot`
- * group: FormsSwap::swapHero renders the form chosen under Settings > General > Site forms > Homepage hero there
+ * group (anchor #hero-quote, which other homepage links jump to): FormsSwap::swapHero renders the form chosen under Settings > General > Site forms > Homepage hero there
  * (with "Old form", the slot's own fallback link to the quote page shows). Styles: _hero.scss; carousel and success
  * panel: assets/scripts/hero-v5.
  *
@@ -51,49 +51,57 @@ if ($heroIndex === null) {
 	WP_CLI::error('Homepage: no .ggt-sec--hero section.');
 }
 
-// Already v5: only make sure the form card group carries the core Shadow setting (preset "Card"), which earlier
-// runs of this script did not set.
+// Already v5: bring the form card group up to date. Earlier runs of this script did not set the core Shadow setting
+// (preset "Card") or the #hero-quote anchor that other homepage links ("Get a Quote Now") jump to.
 if (in_array('ggt-hero-v5', explode(' ', (string) ($blocks[$heroIndex]['attrs']['className'] ?? '')), true)) {
-	$ggtShadowed = false;
-	$ggtAddShadow = static function (array &$list) use (&$ggtAddShadow, &$ggtShadowed): void {
+	$ggtChanges = [];
+	$ggtUpdateSlot = static function (array &$list) use (&$ggtUpdateSlot, &$ggtChanges): void {
 		foreach ($list as &$block) {
 			$classes = explode(' ', (string) ($block['attrs']['className'] ?? ''));
 
 			if (($block['blockName'] ?? '') === 'core/group' && in_array('ggt-hero-form-slot', $classes, true)) {
-				if (!empty($block['attrs']['style']['shadow'])) {
-					return;
+				$edit = static function (callable $fn) use (&$block): void {
+					$block['innerHTML'] = $fn((string) $block['innerHTML']);
+					$block['innerContent'][0] = $fn((string) $block['innerContent'][0]);
+				};
+
+				if (empty($block['attrs']['style']['shadow'])) {
+					$block['attrs']['style']['shadow'] = 'var:preset|shadow|card';
+					$css = 'box-shadow:var(--wp--preset--shadow--card)';
+					$edit(static function (string $html) use ($css): string {
+						if (preg_match('/^(\s*<div\b[^>]*?)style="([^"]*)"/', $html)) {
+							return preg_replace('/^(\s*<div\b[^>]*?)style="([^"]*)"/', '$1style="$2;' . $css . '"', $html, 1);
+						}
+
+						return preg_replace('/^(\s*<div\b[^>]*?)>/', '$1 style="' . $css . '">', $html, 1);
+					});
+					$ggtChanges[] = 'Card shadow';
 				}
 
-				$block['attrs']['style']['shadow'] = 'var:preset|shadow|card';
-				$css = 'box-shadow:var(--wp--preset--shadow--card)';
-				$open = static function (string $html) use ($css): string {
-					if (preg_match('/^(\s*<div\b[^>]*?)style="([^"]*)"/', $html)) {
-						return preg_replace('/^(\s*<div\b[^>]*?)style="([^"]*)"/', '$1style="$2;' . $css . '"', $html, 1);
-					}
+				if (empty($block['attrs']['anchor'])) {
+					$block['attrs']['anchor'] = 'hero-quote';
+					$edit(static fn (string $html): string => preg_replace('/^(\s*<div)\b/', '$1 id="hero-quote"', $html, 1));
+					$ggtChanges[] = '#hero-quote anchor';
+				}
 
-					return preg_replace('/^(\s*<div\b[^>]*?)>/', '$1 style="' . $css . '">', $html, 1);
-				};
-				$block['innerHTML'] = $open($block['innerHTML']);
-				$block['innerContent'][0] = $open((string) $block['innerContent'][0]);
-				$ggtShadowed = true;
 				return;
 			}
 
 			if (!empty($block['innerBlocks'])) {
-				$ggtAddShadow($block['innerBlocks']);
+				$ggtUpdateSlot($block['innerBlocks']);
 			}
 		}
 	};
 
-	$ggtAddShadow($blocks[$heroIndex]['innerBlocks']);
+	$ggtUpdateSlot($blocks[$heroIndex]['innerBlocks']);
 
-	if (!$ggtShadowed) {
-		WP_CLI::log('Homepage: hero is already v5 (card shadow already set); skipped.');
+	if (!$ggtChanges) {
+		WP_CLI::log('Homepage: hero is already v5 and up to date; skipped.');
 		return;
 	}
 
 	if ($ggtDryRun) {
-		WP_CLI::success('Dry run: the form card group would get the Card shadow. Nothing saved.');
+		WP_CLI::success('Dry run: the form card group would get: ' . implode(', ', $ggtChanges) . '. Nothing saved.');
 		return;
 	}
 
@@ -103,7 +111,7 @@ if (in_array('ggt-hero-v5', explode(' ', (string) ($blocks[$heroIndex]['attrs'][
 		WP_CLI::error($result->get_error_message());
 	}
 
-	WP_CLI::success(sprintf('Homepage (%d): form card group now uses the core Shadow setting, preset Card (revision kept).', $ggtFront));
+	WP_CLI::success(sprintf('Homepage (%d): form card group updated (%s; revision kept).', $ggtFront, implode(', ', $ggtChanges)));
 	return;
 }
 
@@ -184,8 +192,8 @@ $ggtHero = <<<HTML
 <!-- /wp:column -->
 
 <!-- wp:column {"width":"55%","style":{"spacing":{"blockGap":"0"}}} -->
-<div class="wp-block-column" style="flex-basis:55%"><!-- wp:group {"className":"ggt-hero-form-slot","style":{"spacing":{"blockGap":"0"},"shadow":"var:preset|shadow|card"},"layout":{"type":"default"}} -->
-<div class="wp-block-group ggt-hero-form-slot" style="box-shadow:var(--wp--preset--shadow--card)"><!-- wp:paragraph -->
+<div class="wp-block-column" style="flex-basis:55%"><!-- wp:group {"anchor":"hero-quote","className":"ggt-hero-form-slot","style":{"spacing":{"blockGap":"0"},"shadow":"var:preset|shadow|card"},"layout":{"type":"default"}} -->
+<div id="hero-quote" class="wp-block-group ggt-hero-form-slot" style="box-shadow:var(--wp--preset--shadow--card)"><!-- wp:paragraph -->
 <p><a href="{$ggtQuoteUrl}">Get a free quote</a></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group --></div>
