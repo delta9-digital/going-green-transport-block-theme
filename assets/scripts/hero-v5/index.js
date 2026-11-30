@@ -74,10 +74,10 @@ const initReviews = (carousel) => {
 };
 
 /**
- * One card height for every step (desktop, where the card sits beside the intro and is centred on it): the steps
- * without stops (01 Your Details, 03 Get Quote) set the height, and a shorter step gets the difference as space above
- * its buttons (--ggt-step-pad, _hero.scss), so the buttons stay put. Pickups & Drop-offs only grows the card once its
- * rows need more room than that.
+ * One card height for every step (desktop, where the card sits beside the intro and is centred on it): the tallest of
+ * 01 Your Details, 03 Get Quote and Pickups & Drop-offs as it first opens sets the height, and a shorter step gets the
+ * difference as space above its buttons (--ggt-step-pad, _hero.scss), so the buttons stay put. Pickups & Drop-offs only
+ * grows the card once added drop-offs need more room than that.
  *
  * @param {HTMLFormElement} form Quote form.
  */
@@ -109,19 +109,28 @@ const equalSteps = (form) => {
 
 	fields.style.position = 'relative';
 
-	// Hidden steps are display:none, so lay each one out off-screen (same width) just long enough to measure it.
+	// Hidden steps are display:none, so lay each one out off-screen (same width) just long enough to measure it. The
+	// stops step counts only as it first opens (one empty pickup and drop-off): its later growth is what may grow the card.
+	let firstStops = null;
 	const measure = () => {
 		reference = 0;
-		steps.filter(isReference).forEach((step) => {
+		const measured = firstStops === null ? steps : steps.filter(isReference);
+		measured.forEach((step) => {
 			const active = step.classList.contains('es-form-is-active');
 			if (!active) {
 				step.style.cssText += ';display:block;position:absolute;inset-inline:0;top:0;visibility:hidden';
 			}
-			reference = Math.max(reference, natural(step));
+			const height = natural(step);
+			if (isReference(step)) {
+				reference = Math.max(reference, height);
+			} else {
+				firstStops = Math.max(firstStops || 0, height);
+			}
 			if (!active) {
 				['display', 'position', 'inset-inline', 'top', 'visibility'].forEach((prop) => step.style.removeProperty(prop));
 			}
 		});
+		reference = Math.max(reference, firstStops || 0);
 		form.dataset.ggtStepHeight = String(Math.round(reference));
 	};
 
