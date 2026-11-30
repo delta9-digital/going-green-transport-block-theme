@@ -13,10 +13,11 @@
  * Saved Forms posts keep their own copy of each block, so the field order lives in each form. In every Going Green
  * form that has both a `website` input and the `operator_type` select, with Website after the select, the Website
  * block moves to just before the select. Only the order changes (names, labels and validation stay), so the tab order
- * matches the 2-column layout in the hero card (_hero.scss). Forms created later from the plugin's quote template
- * (delta9-digital-forms Goinggreen.php getQuoteFields) still need the same order there.
+ * matches the 2-column layout in the hero card (_hero.scss). Only moves Website within the section Business type is
+ * in: forms still in the old step order are left alone (run bin/forms-quote-step-order.php first). Forms created later
+ * from the plugin's quote template (delta9-digital-forms Goinggreen.php getQuoteFields) still need the same order there.
  *
- * Idempotent (skips forms already in this order); saves with wp_update_post (keeps a revision to roll back to).
+ * Idempotent (skips forms already in this order). Forms posts keep no revisions: back up the database first.
  *
  * @package GoingGreenTransportBlockTheme
  */
@@ -63,6 +64,26 @@ foreach ($ggtForms as $ggtForm) {
 
 			if ($web === null || $type === null || $web < $type) {
 				continue;
+			}
+
+			// Only within one section: forms still in the old step order (01 Service Type ... 03 Your Details) keep
+			// Business type and Website in different steps, and moving Website would put it in the wrong step. Run
+			// bin/forms-quote-step-order.php first on those. Sections start at a step block (multi-step) or a field
+			// carrying data-section-title (single page).
+			for ($i = $type + 1; $i <= $web; $i++) {
+				$child = $inner[$i];
+
+				if (($child['blockName'] ?? '') === 'eightshift-forms/step') {
+					WP_CLI::warning('Website and Cannabis business type are in different steps; form left as is.');
+					continue 2;
+				}
+
+				foreach ($child['attrs'] ?? [] as $key => $value) {
+					if (str_ends_with((string) $key, 'FieldAttrs') && is_array($value) && isset($value['data-section-title'])) {
+						WP_CLI::warning('Website and Cannabis business type are in different sections; form left as is.');
+						continue 3;
+					}
+				}
 			}
 
 			// innerContent holds one null per inner block in order, so the same count keeps serialisation intact.
