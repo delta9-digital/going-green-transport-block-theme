@@ -1,66 +1,130 @@
-name: Deploy to WP Engine
+name: Deploy
 
-# staging -> goinggreentstg (vars.WPE_GGT_STAGING_ENV).
-# main    -> production (vars.WPE_GGT_PROD_ENV), skipped until that variable is set at launch.
-# Theme first, plugin second (the plugin deploys from its own repo).
+# staging branch -> https://staging.goinggreentransport.com (GoDaddy cPanel, rsync over SSH).
+# Production is not deployed from here: at launch the redesign replaces production as a whole
+# (see the site repo's launch runbook), and WP Engine is gone.
+#
+# Settings (repo Settings > Secrets and variables > Actions):
+#   secret GGT_STAGING_SSH_KEY          private key "ggt-theme-ci-staging"
+#   secret GGT_STAGING_SSH_KNOWN_HOSTS  ssh-keyscan line for the host
+#   var    GGT_STAGING_SSH_HOST         p3plzcpnl505746.prod.phx3.secureserver.net
+#   var    GGT_STAGING_SSH_USER         cPanel user
+#   var    GGT_STAGING_THEME_PATH       absolute path of this theme's folder on staging
+# On the server the key is locked to ~/bin/ggt-theme-deploy-gate (authorized_keys command=):
+# it can only rsync into GGT_STAGING_THEME_PATH and run check / backup / post. No shell.
+#
+# Every deploy: build, check the target, tar a backup of the current theme on the server
+# (last 5 kept in ~/ggt-backups/staging/theme/), rsync with --delete, clear transients, smoke test.
+# Rollback: re-run this workflow on an older commit (Actions > Deploy > Run workflow), or restore
+# the tarball on the server.
 
 on:
   push:
-    branches: [main, staging]
+    branches: [staging]
     paths-ignore:
-      - '.github/**'
       - '*.md'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Show what would change on staging, change nothing
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
-  build-and-deploy:
+  staging:
+    if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: https://staging.goinggreentransport.com
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+      SSH_HOST: ${{ vars.GGT_STAGING_SSH_HOST }}
+      SSH_USER: ${{ vars.GGT_STAGING_SSH_USER }}
+      THEME_PATH: ${{ vars.GGT_STAGING_THEME_PATH }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - name: Check settings
+        env:
+          SSH_KEY: ${{ secrets.GGT_STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.GGT_STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          missing=()
+          for v in SSH_KEY KNOWN_HOSTS SSH_HOST SSH_USER THEME_PATH; do [[ -n ${!v} ]] || missing+=("$v"); done
+          if (( ${#missing[@]} )); then echo "::error title=Deploy settings missing::${missing[*]}"; exit 1; fi
+          # --delete runs against this folder, so it must be exactly the theme folder (2026-11-16 rsync incident).
+          [[ $THEME_PATH =~ ^/home/[a-z0-9_]+/public_html/staging\.goinggreentransport\.com/wp-content/themes/going-green-transport-block-theme$ ]] \
+            || { echo "::error title=Bad THEME_PATH::$THEME_PATH is not the staging theme folder"; exit 1; }
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.4'
+          tools: composer:v2
 
-      - name: Install Composer dependencies
-        run: composer install --no-dev --optimize-autoloader
+      - name: Composer (no dev)
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
+          cache: npm
 
       - name: Build assets
-        run: npm run build
+        run: |
+          npm ci
+          npm run build
+          rm -rf node_modules
+          ls public/application-*.css public/manifest.json >/dev/null
 
-      - name: Remove node_modules before deploy
-        run: rm -rf node_modules
+      - name: SSH setup
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${{ secrets.GGT_STAGING_SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "${{ secrets.GGT_STAGING_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          printf 'Host staging\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  ServerAliveInterval 30\n' \
+            "$SSH_HOST" "$SSH_USER" > ~/.ssh/config
+          ssh staging check
 
-      - name: Deploy to Staging
-        if: github.ref == 'refs/heads/staging'
-        uses: wpengine/github-action-wpe-site-deploy@v3
-        with:
-          WPE_SSHG_KEY_PRIVATE: ${{ secrets.WPE_DEPLOY }}
-          WPE_ENV: ${{ vars.WPE_GGT_STAGING_ENV }}
-          SRC_PATH: "."
-          REMOTE_PATH: "wp-content/themes/going-green-transport-block-theme/"
-          FLAGS: "-azvr --inplace --delete --exclude-from=.deployignore"
-          CACHE_CLEAR: true
+      - name: Back up the current theme on the server
+        if: env.DRY_RUN != 'true'
+        run: ssh staging backup "${GITHUB_SHA::12}"
 
-      - name: Deploy to Production
-        if: github.ref == 'refs/heads/main' && vars.WPE_GGT_PROD_ENV != ''
-        uses: wpengine/github-action-wpe-site-deploy@v3
-        with:
-          WPE_SSHG_KEY_PRIVATE: ${{ secrets.WPE_DEPLOY }}
-          WPE_ENV: ${{ vars.WPE_GGT_PROD_ENV }}
-          SRC_PATH: "."
-          REMOTE_PATH: "wp-content/themes/going-green-transport-block-theme/"
-          FLAGS: "-azvr --inplace --delete --exclude-from=.deployignore"
-          PHP_LINT: false
-          CACHE_CLEAR: true
+      - name: Rsync
+        run: |
+          flags=(-rlptz --delete --itemize-changes --exclude-from=.deployignore --exclude=.git --exclude=node_modules)
+          [[ $DRY_RUN == true ]] && flags+=(--dry-run)
+          rsync "${flags[@]}" ./ "staging:$THEME_PATH/" > rsync.log
+          grep -v '^\.' rsync.log | head -300 || true
+          label=deploy; [[ $DRY_RUN == true ]] && label="dry run"
+          {
+            echo "### Staging $label"
+            echo "- Commit: \`${GITHUB_SHA::12}\`"
+            echo "- Changed or new files: $(grep -c '^<f' rsync.log || true)"
+            echo "- Deleted: $(grep -c '^\*deleting' rsync.log || true)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post-deploy (transients, object cache)
+        if: env.DRY_RUN != 'true'
+        run: ssh staging post "${GITHUB_SHA::12}"
+
+      - name: Smoke test
+        if: env.DRY_RUN != 'true'
+        run: |
+          css=$(ls public/application-*.css | head -1 | xargs basename)
+          for path in / /services/ /locations/ /get-a-quote/; do
+            code=$(curl -s -o page.html -w '%{http_code}' "https://staging.goinggreentransport.com$path?ci=${GITHUB_SHA::7}")
+            echo "$code $path"
+            [[ $code == 200 ]] || { echo "::error title=Smoke test::$path returned $code"; exit 1; }
+          done
+          curl -s "https://staging.goinggreentransport.com/?ci=${GITHUB_SHA::7}" | grep -q "$css" \
+            || { echo "::error title=Smoke test::homepage does not load $css"; exit 1; }
+          echo "Homepage loads $css" >> "$GITHUB_STEP_SUMMARY"
