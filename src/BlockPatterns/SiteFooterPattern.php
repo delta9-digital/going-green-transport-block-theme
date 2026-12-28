@@ -43,6 +43,7 @@ class SiteFooterPattern extends AbstractBlockPattern
 			'Lab Sample Courier' => 'services-lab',
 			'Dispensary Delivery' => 'services-dispensary',
 			'Dispensary Restock' => 'services-restock',
+			'Hemp Transport' => 'services-hemp',
 			'Flat-Rate Transport' => 'flat-rate',
 			'On-Demand Transport' => 'on-demand',
 		],

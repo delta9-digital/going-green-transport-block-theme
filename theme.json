@@ -6,7 +6,7 @@
 		"useRootPaddingAwareAlignments": true,
 		"layout": {
 			"contentSize": "760px",
-			"wideSize": "1380px"
+			"wideSize": "1440px"
 		},
 		"color": {
 			"defaultPalette": false,

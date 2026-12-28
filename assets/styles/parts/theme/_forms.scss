@@ -835,3 +835,59 @@ $ggt-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 	color: var(--wp--preset--color--ink-muted);
 	font-size: var(--wp--preset--font-size--meta);
 }
+
+// Homepage hero card: the multi-step form compacted to fit a column (service types stacked, smaller step bar).
+.ggt-hero-form {
+	.es-block-forms--quote .es-progress-bar {
+		margin-block-end: 24px;
+	}
+
+	.es-block-forms--quote .es-progress-bar__item {
+		font-size: var(--wp--preset--font-size--meta);
+	}
+
+	// Service types: one compact row each.
+	.es-block-forms--quote .es-field--radios .es-field__content-wrap { // stylelint-disable-line selector-max-specificity
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+	}
+
+	.es-block-forms--quote .es-field--radios .es-radio__label { // stylelint-disable-line selector-max-specificity
+		padding: 12px 14px 12px 46px;
+
+		&::before, // stylelint-disable-line selector-max-specificity
+		&::after { // stylelint-disable-line selector-max-specificity
+			inset-block-start: 14px;
+			inset-inline-start: 14px;
+		}
+	}
+
+	.es-block-forms--quote .es-radio__label-title {
+		margin-block-end: 2px;
+		font-size: var(--wp--preset--font-size--body-md);
+	}
+
+	.es-block-forms--quote .es-radio__label-desc {
+		font-size: var(--wp--preset--font-size--small);
+	}
+
+	.es-block-forms--quote .es-repeater {
+		--es-repeater-item-padding: 16px;
+	}
+}
+
+.ggt-hero-form__title {
+	margin: 0 0 4px;
+	color: var(--wp--preset--color--green-900);
+	font-family: var(--wp--preset--font-family--heading);
+	font-size: var(--wp--preset--font-size--heading-md);
+	font-weight: bold;
+	letter-spacing: var(--wp--custom--tracking--snug);
+	line-height: 1.2;
+}
+
+.ggt-hero-form__text {
+	margin: 0 0 20px;
+	color: var(--wp--preset--color--ink-muted);
+	font-size: var(--wp--preset--font-size--meta);
+}

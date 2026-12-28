@@ -353,3 +353,46 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 410 400'%3E%3Cpath d='M64 36 L120 36 C 134 36 144 48 148 60 L 164 116 C 166 128 162 140 152 148 L 124 168 C 120 172 118 178 122 184 C 142 224 188 270 228 290 C 234 294 240 292 244 288 L 264 260 C 272 250 284 246 296 248 L 352 264 C 364 268 376 278 376 292 L 376 348 C 376 364 364 376 348 376 L 308 376 C 156 376 36 256 36 104 L 36 64 C 36 48 48 36 64 36 Z'/%3E%3C/svg%3E") center / contain no-repeat;
 	}
 }
+
+// Recovered 2026-12-28 from the compiled CSS on staging (hand-added there, never in source).
+// Services panel: icon in a gray circle in front of each label (SiteHeaderPattern::link() $icon).
+@media (min-width: 1140px) {
+	.ggt-hdr .ggt-hdr__menu .has-child.wp-block-navigation-submenu > .wp-block-navigation__submenu-container {
+		min-width: 280px;
+	}
+
+	.ggt-hdr .ggt-hdr__menu .has-child.wp-block-navigation-submenu:has(.ggt-nav-icon) > .wp-block-navigation__submenu-container {
+		min-width: 330px;
+	}
+}
+
+.ggt-hdr .ggt-hdr__menu .has-child .wp-block-navigation__submenu-container .wp-block-navigation-item__content:has(.ggt-nav-icon) {
+	position: relative;
+	justify-content: center;
+	min-height: 60px;
+	padding-inline-start: 62px;
+}
+
+.ggt-hdr__menu .ggt-nav-icon {
+	position: absolute;
+	top: 50%;
+	left: 14px;
+	width: 36px;
+	height: 36px;
+	padding: 8px;
+	box-sizing: border-box;
+	border-radius: 50%;
+	background: var(--wp--preset--color--gray-100);
+	object-fit: contain;
+	transform: translateY(-50%);
+}
+
+.ggt-hdr__menu .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content .has-child .wp-block-navigation__submenu-container {
+	.wp-block-navigation-item__content:has(.ggt-nav-icon) {
+		padding-inline-start: 60px;
+	}
+
+	.ggt-nav-icon {
+		left: 12px;
+	}
+}

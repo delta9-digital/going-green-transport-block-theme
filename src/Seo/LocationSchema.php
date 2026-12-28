@@ -53,6 +53,10 @@ class LocationSchema implements ServiceInterface
 			'Dispensary Delivery Transport',
 			'Secure, same-day cannabis delivery from producers and manufacturers directly to Minnesota retail dispensaries.',
 		],
+		'/hemp-transport-in-minnesota/' => [
+			'Hemp Transport',
+			'Licensed B2B transport for Minnesota lower-potency hemp edibles, THC beverages and tinctures between licensed manufacturers, wholesalers and retailers, with documented chain of custody.',
+		],
 	];
 
 	/**
@@ -147,7 +151,7 @@ class LocationSchema implements ServiceInterface
 				'telephone' => $phone,
 				'email' => $email,
 				'areaServed' => ['@type' => 'State', 'name' => 'Minnesota', 'sameAs' => 'https://en.wikipedia.org/wiki/Minnesota'],
-				'knowsAbout' => ['Cannabis transportation', 'Cannabis logistics', 'Metrc compliance', 'Chain of custody', 'Cannabis supply chain'],
+				'knowsAbout' => ['Cannabis transportation', 'Cannabis logistics', 'Metrc compliance', 'Chain of custody', 'Cannabis supply chain', 'Lower-potency hemp transport'],
 				'contactPoint' => [
 					'@type' => 'ContactPoint',
 					'contactType' => 'customer service',
@@ -315,7 +319,7 @@ class LocationSchema implements ServiceInterface
 	}
 
 	/**
-	 * The three services as an OfferCatalog.
+	 * The service pages as an OfferCatalog.
 	 *
 	 * @return array<string, mixed>
 	 */
