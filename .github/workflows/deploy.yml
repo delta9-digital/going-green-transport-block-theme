@@ -90,19 +90,33 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "${{ secrets.GGT_STAGING_SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "${{ secrets.GGT_STAGING_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-          printf 'Host staging\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  ServerAliveInterval 30\n' \
+          printf 'Host staging\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  ConnectTimeout 20\n  ServerAliveInterval 30\n' \
             "$SSH_HOST" "$SSH_USER" > ~/.ssh/config
-          ssh staging check
+          # GoDaddy sometimes drops a new SSH connection from a runner (timeouts seen 2026-12-28).
+          # retry <cmd>: up to 4 tries on connection errors only (ssh 255, rsync 12/30/35/255).
+          cat > "$RUNNER_TEMP/retry" <<'EOF'
+          #!/bin/bash
+          for i in 1 2 3 4; do
+            "$@" && exit 0
+            rc=$?
+            [[ $rc == 255 || $rc == 12 || $rc == 30 || $rc == 35 ]] || exit $rc
+            echo "::warning::connection failed (exit $rc), attempt $i of 4"
+            sleep $((i * 15))
+          done
+          exit 1
+          EOF
+          chmod +x "$RUNNER_TEMP/retry"
+          "$RUNNER_TEMP/retry" ssh staging check
 
       - name: Back up the current theme on the server
         if: env.DRY_RUN != 'true'
-        run: ssh staging backup "${GITHUB_SHA::12}"
+        run: '"$RUNNER_TEMP/retry" ssh staging backup "${GITHUB_SHA::12}"'
 
       - name: Rsync
         run: |
           flags=(-rlptz --checksum --chmod=D755,F644 --delete --itemize-changes --exclude-from=.deployignore --exclude=.git --exclude=node_modules)
           [[ $DRY_RUN == true ]] && flags+=(--dry-run)
-          rsync "${flags[@]}" ./ "staging:$THEME_PATH/" > "$RUNNER_TEMP/rsync.log"
+          "$RUNNER_TEMP/retry" rsync "${flags[@]}" ./ "staging:$THEME_PATH/" > "$RUNNER_TEMP/rsync.log"
           log="$RUNNER_TEMP/rsync.log"
           echo "Theme files (vendor/ and public/ counted below):"
           grep -v '^\.' "$log" | grep -vE ' (vendor|public)/' || true
@@ -117,7 +131,7 @@ jobs:
 
       - name: Post-deploy (transients, object cache)
         if: env.DRY_RUN != 'true'
-        run: ssh staging post "${GITHUB_SHA::12}"
+        run: '"$RUNNER_TEMP/retry" ssh staging post "${GITHUB_SHA::12}"'
 
       - name: Smoke test
         if: env.DRY_RUN != 'true'
