@@ -103,7 +103,10 @@ jobs:
           flags=(-rlptz --chmod=D755,F644 --delete --itemize-changes --exclude-from=.deployignore --exclude=.git --exclude=node_modules)
           [[ $DRY_RUN == true ]] && flags+=(--dry-run)
           rsync "${flags[@]}" ./ "staging:$THEME_PATH/" > "$RUNNER_TEMP/rsync.log"
-          grep -v '^\.' "$RUNNER_TEMP/rsync.log" | grep -v '^\*deleting public/' | head -300 || true
+          log="$RUNNER_TEMP/rsync.log"
+          echo "Theme files (vendor/ and public/ counted below):"
+          grep -v '^\.' "$log" | grep -vE ' (vendor|public)/' || true
+          echo "vendor/: $(grep -v '^\.' "$log" | grep -c ' vendor/' || true) changed or deleted; public/: $(grep -v '^\.' "$log" | grep -c ' public/' || true) changed or deleted"
           label=deploy; [[ $DRY_RUN == true ]] && label="dry run"
           {
             echo "### Staging $label"
