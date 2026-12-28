@@ -100,7 +100,7 @@ jobs:
 
       - name: Rsync
         run: |
-          flags=(-rlptz --chmod=D755,F644 --delete --itemize-changes --exclude-from=.deployignore --exclude=.git --exclude=node_modules)
+          flags=(-rlptz --checksum --chmod=D755,F644 --delete --itemize-changes --exclude-from=.deployignore --exclude=.git --exclude=node_modules)
           [[ $DRY_RUN == true ]] && flags+=(--dry-run)
           rsync "${flags[@]}" ./ "staging:$THEME_PATH/" > "$RUNNER_TEMP/rsync.log"
           log="$RUNNER_TEMP/rsync.log"
