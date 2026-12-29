@@ -56,6 +56,11 @@ class FormsSwap implements ServiceInterface
 	private const BLOCK = 'eightshift-forms/forms';
 
 	/**
+	 * D9D GGT Forms (d9d-ggt-forms plugin), which replaces delta9-digital-forms. A slot may hold a form of either.
+	 */
+	private const GGT_POST_TYPE = 'd9d_ggt_form';
+
+	/**
 	 * Iframe sources that count as the quote embed.
 	 */
 	private const QUOTE_EMBED_HOST = 'app.goinggreentransport.com';
@@ -226,7 +231,7 @@ class FormsSwap implements ServiceInterface
 		$current = (int) \get_option($option, 0);
 
 		$forms = \get_posts([
-			'post_type' => self::POST_TYPE,
+			'post_type' => [self::GGT_POST_TYPE, self::POST_TYPE],
 			'post_status' => 'publish',
 			'numberposts' => 100,
 			'orderby' => 'title',
@@ -237,13 +242,14 @@ class FormsSwap implements ServiceInterface
 		echo '<option value="0">' . \esc_html__('Old form', 'going-green-transport') . '</option>';
 
 		foreach ($forms as $form) {
-			echo '<option value="' . (int) $form->ID . '"' . \selected($current, $form->ID, false) . '>' . \esc_html($form->post_title) . ' (#' . (int) $form->ID . ')</option>';
+			$plugin = $form->post_type === self::GGT_POST_TYPE ? 'GGT Forms' : 'Forms';
+			echo '<option value="' . (int) $form->ID . '"' . \selected($current, $form->ID, false) . '>' . \esc_html($form->post_title) . ' (' . $plugin . ' #' . (int) $form->ID . ')</option>';
 		}
 
 		echo '</select>';
 
-		if (!\post_type_exists(self::POST_TYPE)) {
-			echo '<p class="description">' . \esc_html__('The Forms plugin is not active, so the old form shows.', 'going-green-transport') . '</p>';
+		if (!\post_type_exists(self::POST_TYPE) && !\post_type_exists(self::GGT_POST_TYPE)) {
+			echo '<p class="description">' . \esc_html__('No forms plugin is active, so the old form shows.', 'going-green-transport') . '</p>';
 		}
 	}
 
@@ -258,14 +264,24 @@ class FormsSwap implements ServiceInterface
 	private function renderForm(string $option, array $attrs): ?string
 	{
 		$formId = (int) \get_option($option, 0);
+		$form = $formId ? \get_post($formId) : null;
 
-		if (!$formId || !\WP_Block_Type_Registry::get_instance()->is_registered(self::BLOCK)) {
+		if (!$form || $form->post_status !== 'publish') {
 			return null;
 		}
 
-		$form = \get_post($formId);
+		// D9D GGT Forms: same markup and classes as Forms, rendered by its own function.
+		if ($form->post_type === self::GGT_POST_TYPE) {
+			if (!\function_exists('D9D\\GgtForms\\render_form')) {
+				return null;
+			}
 
-		if (!$form || $form->post_type !== self::POST_TYPE || $form->post_status !== 'publish') {
+			$html = \D9D\GgtForms\render_form($formId, ['style' => (string) ($attrs['formsStyle'][0] ?? '')]);
+
+			return $html !== '' ? $html : null;
+		}
+
+		if ($form->post_type !== self::POST_TYPE || !\WP_Block_Type_Registry::get_instance()->is_registered(self::BLOCK)) {
 			return null;
 		}
 
