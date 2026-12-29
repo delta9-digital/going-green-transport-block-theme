@@ -40,7 +40,7 @@ class SiteFooterPattern extends AbstractBlockPattern
 		'Services' => [
 			'All Services' => 'services',
 			'Cultivation & Production' => 'services-cultivation',
-			'Lab Sample Courier' => 'services-lab',
+			'Lab Sample Transport' => 'services-lab',
 			'Dispensary Delivery' => 'services-dispensary',
 			'Dispensary Restock' => 'services-restock',
 			'Hemp Transport' => 'services-hemp',

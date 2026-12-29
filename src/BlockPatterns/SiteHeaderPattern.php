@@ -90,7 +90,7 @@ class SiteHeaderPattern extends AbstractBlockPattern
 		// Panel icon: a theme SVG in front of the label (core runs the label through wp_kses_post).
 		if ($icon) {
 			$src = \esc_url(\get_theme_file_uri("assets/images/icons/{$icon}.svg"));
-			$label = "<img class=\"ggt-nav-icon\" src=\"{$src}\" alt=\"\" width=\"36\" height=\"36\"/>" . \esc_html($label);
+			$label = "<img class=\"ggt-nav-icon\" src=\"{$src}\" alt=\"\" width=\"40\" height=\"40\"/>" . \esc_html($label);
 		}
 
 		$attrs = ['label' => $label, 'url' => SiteLinks::url($key), 'kind' => 'custom', 'isTopLevelLink' => $description === ''];
@@ -151,18 +151,18 @@ class SiteHeaderPattern extends AbstractBlockPattern
 	protected function getContent(): string
 	{
 		$pricing = '<!-- wp:navigation-submenu ' . \wp_json_encode(['label' => \__('Pricing', 'going-green-transport'), 'kind' => 'custom', 'isTopLevelItem' => true]) . " -->\n"
-			. $this->link(\__('Flat-Rate', 'going-green-transport'), 'flat-rate', \__('Regional routes on set days · $150 / $250', 'going-green-transport'))
-			. $this->link(\__('On-Demand', 'going-green-transport'), 'on-demand', \__('Any day, direct run · priced per request', 'going-green-transport'))
+			. $this->link(\__('Flat-Rate Transport', 'going-green-transport'), 'flat-rate', \__('Regional routes on set days · $150 / $250', 'going-green-transport'))
+			. $this->link(\__('On-Demand Transport', 'going-green-transport'), 'on-demand', \__('Any day, direct run · priced per request', 'going-green-transport'))
 			. "<!-- /wp:navigation-submenu -->\n";
 
 		// Services: the label links to /services/; the panel lists the five service pages.
 		$services = '<!-- wp:navigation-submenu ' . \wp_json_encode(['label' => \__('Services', 'going-green-transport'), 'url' => SiteLinks::url('services'), 'kind' => 'custom', 'isTopLevelItem' => true], \JSON_UNESCAPED_SLASHES) . " -->\n"
 			. $this->link(\__('Cultivation & Production', 'going-green-transport'), 'services-cultivation', \__('Grow and processing facilities', 'going-green-transport'), '', 'cultivators')
-			. $this->link(\__('Lab Sample Courier', 'going-green-transport'), 'services-lab', \__('Samples to licensed testing labs', 'going-green-transport'), '', 'labs')
+			. $this->link(\__('Lab Sample Transport', 'going-green-transport'), 'services-lab', \__('Samples to licensed testing labs', 'going-green-transport'), '', 'labs')
 			. $this->link(\__('Dispensary Delivery', 'going-green-transport'), 'services-dispensary', \__('Producers to retail dispensaries', 'going-green-transport'), '', 'dispensary')
 			. $this->link(\__('Dispensary Restock', 'going-green-transport'), 'services-restock', \__('Store-to-store transfers', 'going-green-transport'), '', 'dispensary-restock')
 			. $this->link(\__('Hemp Transport', 'going-green-transport'), 'services-hemp', \__('THC beverages, edibles and tinctures', 'going-green-transport'), '', 'hemp-transport')
-			. $this->link(\__('All Services', 'going-green-transport'), 'services', \__('Compare all five', 'going-green-transport'), '', 'manifest')
+			. $this->link(\__('Compare all services', 'going-green-transport'), 'services', \__('All five, side by side', 'going-green-transport'), '', 'manifest')
 			. "<!-- /wp:navigation-submenu -->\n";
 
 		$items = $services

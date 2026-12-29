@@ -357,8 +357,9 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 // Recovered 2026-12-28 from the compiled CSS on staging (hand-added there, never in source).
 // Services panel: icon in a gray circle in front of each label (SiteHeaderPattern::link() $icon).
 @media (min-width: 1140px) {
+	// Pricing: wide enough that "· $150 / $250" does not wrap onto its own line.
 	.ggt-hdr .ggt-hdr__menu .has-child.wp-block-navigation-submenu > .wp-block-navigation__submenu-container {
-		min-width: 280px;
+		min-width: 320px;
 	}
 
 	.ggt-hdr .ggt-hdr__menu .has-child.wp-block-navigation-submenu:has(.ggt-nav-icon) > .wp-block-navigation__submenu-container {
@@ -370,26 +371,35 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 	position: relative;
 	justify-content: center;
 	min-height: 60px;
-	padding-inline-start: 62px;
+	padding-inline-start: 66px;
 }
 
+// The SVGs are drawn on a square 48px canvas with an 8px margin (assets/images/icons), so the glyph
+// sits centered inside the circle and nothing touches its edge. No padding: an <img> pads its own
+// content box, which squeezed the old edge-to-edge art to ~20px and clipped strokes in Safari.
 .ggt-hdr__menu .ggt-nav-icon {
 	position: absolute;
 	top: 50%;
 	left: 14px;
-	width: 36px;
-	height: 36px;
-	padding: 8px;
+	width: 40px;
+	height: 40px;
+	padding: 0;
 	box-sizing: border-box;
 	border-radius: 50%;
 	background: var(--wp--preset--color--gray-100);
 	object-fit: contain;
 	transform: translateY(-50%);
+	transition: background var(--wp--custom--motion--base) var(--wp--custom--motion--ease);
+}
+
+// The row turns lime on hover, so the circle turns white to stay visible; the glyph stays forest.
+.ggt-hdr__menu .wp-block-navigation-item__content:is(:hover, :focus-visible) .ggt-nav-icon {
+	background: var(--wp--preset--color--white);
 }
 
 .ggt-hdr__menu .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content .has-child .wp-block-navigation__submenu-container {
 	.wp-block-navigation-item__content:has(.ggt-nav-icon) {
-		padding-inline-start: 60px;
+		padding-inline-start: 64px;
 	}
 
 	.ggt-nav-icon {
