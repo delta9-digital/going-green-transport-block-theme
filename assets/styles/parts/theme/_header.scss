@@ -417,9 +417,10 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 		padding: 24px 24px 12px;
 		transform: translateX(-50%);
 
-		// Bridge from the item (mid-bar) down to the panel, so the pointer can cross the gap.
+		// Bridge over the gap between the item (30px tall, mid-bar) and the panel, so the pointer can
+		// cross it. It stops at the item's bottom edge: taller, it would cover the Locations link.
 		&::before {
-			height: calc(var(--wp--custom--nav--height) / 2);
+			height: calc(var(--wp--custom--nav--height) / 2 - 14px);
 		}
 	}
 
@@ -489,16 +490,21 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 
 	.ggt-hdr .ggt-hdr__menu .ggt-hdr__mega .ggt-mega__foot--routes {
 		display: flex;
+		flex-direction: column;
 		grid-column: 3 / -1;
-		justify-content: flex-end;
+		align-items: flex-end;
 	}
 
+	// Row, not the panel's column layout, so the arrow sits after the text.
 	.ggt-hdr .ggt-hdr__menu .ggt-hdr__mega .ggt-mega__foot > .wp-block-navigation-item__content {
+		flex-direction: row;
+		align-items: center;
+		gap: 6px;
 		padding: 8px;
 		border-radius: 8px;
 
 		&::after {
-			content: ' →';
+			content: '→';
 		}
 	}
 }
@@ -515,68 +521,84 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 	text-transform: none;
 }
 
-// Drawer: each region is one row; tapping it (core's submenu toggle, stretched over the row) opens
-// its cities. Collapsed by default so 24 cities do not push Pricing and the rest off screen.
+// The drawer's region buttons (assets/scripts/nav-mega) never show in the desktop panel.
+.ggt-hdr__menu .ggt-mega__disclosure {
+	display: none;
+}
+
+// Drawer: each region is one row; its button (nav-mega script) opens the cities, collapsed by
+// default so 24 cities do not push the rest of the menu off screen. Without the script the region
+// names show as headings with their cities expanded. Core's nested toggle is never shown here.
 .ggt-hdr__menu .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content {
-	.ggt-mega__region {
-		position: relative;
+	.ggt-mega__region > .wp-block-navigation-submenu__toggle {
+		display: none;
+	}
 
+	.ggt-mega__region > :is(.wp-block-navigation-item__content, .ggt-mega__disclosure) {
+		display: flex;
+		align-items: center;
+		width: 100%;
+		min-height: 48px;
+		padding: 10px 12px;
+		font-size: var(--wp--preset--font-size--lead-lg);
+		font-weight: 700;
+		line-height: 1.25;
+	}
+
+	.ggt-mega__zone {
+		display: inline;
+		margin-inline-start: 8px;
+	}
+
+	.ggt-hdr__mega--js .ggt-mega__region {
 		> .wp-block-navigation-item__content {
-			display: flex;
-			align-items: center;
-			min-height: 48px;
-			padding: 10px 52px 10px 12px;
-			font-size: var(--wp--preset--font-size--lead-lg);
-			font-weight: 700;
-			line-height: 1.25;
+			display: none;
 		}
 
-		.ggt-mega__zone {
-			display: inline;
-			margin-inline-start: 8px;
-		}
-
-		> .wp-block-navigation-submenu__toggle {
-			position: absolute;
-			top: 0;
-			right: 0;
-			left: 0;
-			display: flex;
-			align-items: center;
-			justify-content: flex-end;
-			width: 100%;
-			height: 48px;
+		> .ggt-mega__disclosure {
+			gap: 12px;
+			justify-content: space-between;
 			margin: 0;
-			padding: 0 16px;
+			padding-inline-end: 16px;
 			border: 0;
+			border-radius: 12px;
 			background: transparent;
 			color: inherit;
+			font-family: inherit;
+			text-align: start;
 			cursor: pointer;
 
-			svg {
-				display: block;
-				width: 12px;
-				height: 12px;
+			// Chevron: points down when closed, up when open.
+			&::after {
+				content: '';
+				flex: none;
+				width: 8px;
+				height: 8px;
+				margin-block-start: -4px;
+				border-block-end: 2px solid currentColor;
+				border-inline-end: 2px solid currentColor;
+				transform: rotate(45deg);
 				transition: transform var(--wp--custom--motion--base) var(--wp--custom--motion--ease);
 			}
 
-			&[aria-expanded='true'] svg {
-				transform: rotate(180deg);
+			&[aria-expanded='true']::after {
+				margin-block-start: 4px;
+				transform: rotate(-135deg);
 			}
 		}
 
 		> .wp-block-navigation__submenu-container {
 			display: none;
 			margin: 0 0 8px 12px;
-			box-shadow: none;
 		}
 
-		> .wp-block-navigation-submenu__toggle[aria-expanded='true'] + .wp-block-navigation__submenu-container {
+		&.is-open > .wp-block-navigation__submenu-container {
 			display: flex;
 		}
 	}
 
-	.ggt-mega__city > .wp-block-navigation-item__content {
+	// Beats the drawer's generic submenu item rule (0,7,0) above.
+	.ggt-hdr__mega .wp-block-navigation__submenu-container .ggt-mega__city > .wp-block-navigation-item__content {
 		min-height: 44px;
 		padding: 10px 12px;
 		font-size: var(--wp--preset--font-size--body-md);
