@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace GoingGreenTransportTheme\BlockPatterns;
 
+use GoingGreenTransportTheme\CustomPostType\LocationPostType;
+use GoingGreenTransportTheme\CustomTaxonomy\RegionTaxonomy;
 use GoingGreenTransportThemeVendor\EightshiftLibs\BlockPatterns\AbstractBlockPattern;
 
 /**
@@ -25,6 +27,144 @@ use GoingGreenTransportThemeVendor\EightshiftLibs\BlockPatterns\AbstractBlockPat
  */
 class SiteHeaderPattern extends AbstractBlockPattern
 {
+	/**
+	 * Transient holding the Locations panel data (regions with their cities).
+	 */
+	private const LOCATIONS_CACHE = 'ggt_hdr_locations_v1';
+
+	/**
+	 * Register the pattern after the location post type and region taxonomy (both init 10), so the
+	 * Locations panel can read them, and drop the panel cache whenever a location or region changes.
+	 *
+	 * @return void
+	 */
+	public function register(): void
+	{
+		\add_action('init', [$this, 'registerBlockPattern'], 20);
+
+		$flush = static function (): void {
+			\delete_transient(self::LOCATIONS_CACHE);
+		};
+
+		\add_action('save_post_' . LocationPostType::POST_TYPE_SLUG, $flush);
+		\add_action('deleted_post', $flush);
+		\add_action('trashed_post', $flush);
+		\add_action('created_' . RegionTaxonomy::TAXONOMY_SLUG, $flush);
+		\add_action('edited_' . RegionTaxonomy::TAXONOMY_SLUG, $flush);
+		\add_action('delete_' . RegionTaxonomy::TAXONOMY_SLUG, $flush);
+		\add_action('set_object_terms', static function ($objectId, $terms, $ttIds, string $taxonomy) use ($flush): void {
+			if ($taxonomy === RegionTaxonomy::TAXONOMY_SLUG) {
+				$flush();
+			}
+		}, 10, 4);
+	}
+
+	/**
+	 * Regions in zone order, each with its cities (A to Z): the `region` terms (zone in term meta) and
+	 * the `location` posts. Cached; an empty result (taxonomy not registered, e.g. under WP-CLI) is
+	 * never cached.
+	 *
+	 * @return array<int, array{name: string, zone: string, cities: array<int, array{label: string, url: string}>}>
+	 */
+	private function locationRegions(): array
+	{
+		$cached = \get_transient(self::LOCATIONS_CACHE);
+
+		if (\is_array($cached) && $cached) {
+			return $cached;
+		}
+
+		if (!\taxonomy_exists(RegionTaxonomy::TAXONOMY_SLUG) || !\post_type_exists(LocationPostType::POST_TYPE_SLUG)) {
+			return [];
+		}
+
+		$terms = \get_terms(['taxonomy' => RegionTaxonomy::TAXONOMY_SLUG, 'hide_empty' => true]);
+
+		if (!\is_array($terms)) {
+			return [];
+		}
+
+		$regions = [];
+
+		foreach ($terms as $term) {
+			$posts = \get_posts([
+				'post_type' => LocationPostType::POST_TYPE_SLUG,
+				'post_status' => 'publish',
+				'numberposts' => -1,
+				'orderby' => 'title',
+				'order' => 'ASC',
+				'no_found_rows' => true,
+				'tax_query' => [['taxonomy' => RegionTaxonomy::TAXONOMY_SLUG, 'terms' => $term->term_id]], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+			]);
+
+			$cities = [];
+
+			foreach ($posts as $post) {
+				$cities[] = ['label' => \get_the_title($post), 'url' => (string) \get_permalink($post)];
+			}
+
+			if ($cities) {
+				$regions[] = ['name' => $term->name, 'zone' => (string) \get_term_meta($term->term_id, RegionTaxonomy::ZONE_META, true), 'cities' => $cities];
+			}
+		}
+
+		// Zone 1 to Zone 5, as on the Locations page; regions without a zone go last.
+		\usort($regions, static function (array $a, array $b): int {
+			return ((int) \preg_replace('/\\D/', '', $a['zone'] ?: '99')) <=> ((int) \preg_replace('/\\D/', '', $b['zone'] ?: '99'));
+		});
+
+		if ($regions) {
+			\set_transient(self::LOCATIONS_CACHE, $regions, \DAY_IN_SECONDS);
+		}
+
+		return $regions;
+	}
+
+	/**
+	 * Locations: a mega panel with one column per region (its cities as links) and a footer row. All
+	 * links are in the server HTML. Falls back to a plain link when there is no location data.
+	 *
+	 * @return string
+	 */
+	private function locationsMenu(): string
+	{
+		$regions = $this->locationRegions();
+
+		if (!$regions) {
+			return $this->link(\__('Locations', 'going-green-transport'), 'locations');
+		}
+
+		$count = 0;
+		$columns = '';
+
+		foreach ($regions as $region) {
+			$label = \esc_html($region['name']);
+
+			if ($region['zone'] !== '') {
+				$label .= ' <span class="ggt-mega__zone">' . \esc_html($region['zone']) . '</span>';
+			}
+
+			// No URL: the region name is a column heading. In the drawer its toggle opens the cities.
+			$columns .= '<!-- wp:navigation-submenu ' . \wp_json_encode(['label' => $label, 'kind' => 'custom', 'className' => 'ggt-mega__region'], \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE) . " -->\n";
+
+			foreach ($region['cities'] as $city) {
+				$count++;
+				$columns .= '<!-- wp:navigation-link ' . \wp_json_encode(['label' => \esc_html($city['label']), 'url' => $city['url'], 'kind' => 'custom', 'className' => 'ggt-mega__city'], \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE) . " /-->\n";
+			}
+
+			$columns .= "<!-- /wp:navigation-submenu -->\n";
+		}
+
+		/* translators: %d: number of cities served. */
+		$all = \sprintf(\__('View all %d locations', 'going-green-transport'), $count);
+
+		return '<!-- wp:navigation-submenu ' . \wp_json_encode(['label' => \__('Locations', 'going-green-transport'), 'url' => SiteLinks::url('locations'), 'kind' => 'custom', 'isTopLevelItem' => true, 'className' => 'ggt-hdr__mega'], \JSON_UNESCAPED_SLASHES) . " -->\n"
+			. $columns
+			. $this->link($all, 'locations', '', 'ggt-mega__foot ggt-mega__foot--all')
+			. $this->link(\__('How regional routes work', 'going-green-transport'), 'regional-routes', '', 'ggt-mega__foot ggt-mega__foot--routes')
+			. "<!-- /wp:navigation-submenu -->\n";
+	}
+
 	/**
 	 * Get the pattern categories.
 	 *
@@ -72,7 +212,7 @@ class SiteHeaderPattern extends AbstractBlockPattern
 	 */
 	protected function getDescription(): string
 	{
-		return \esc_html__('Sticky header: wordmark, main navigation with the Services and Pricing panels, Customer Portal link, Get a Quote button.', 'going-green-transport');
+		return \esc_html__('Sticky header: wordmark, main navigation with the Services, Pricing and Locations panels, Customer Portal link, Get a Quote button.', 'going-green-transport');
 	}
 
 	/**
@@ -167,10 +307,10 @@ class SiteHeaderPattern extends AbstractBlockPattern
 			. "<!-- /wp:navigation-submenu -->\n";
 
 		$items = $services
-			. $this->link(\__('Locations', 'going-green-transport'), 'locations')
 			. $pricing
-			. $this->link(\__('About Us', 'going-green-transport'), 'about')
+			. $this->locationsMenu()
 			. $this->link(\__('Resources', 'going-green-transport'), 'resources')
+			. $this->link(\__('About Us', 'going-green-transport'), 'about')
 			. $this->link(\__('Partners', 'going-green-transport'), 'partner')
 			// Last in the bar, right before Get a Quote; the lock icon is CSS (_header.scss).
 			. $this->link(\__('Customer Portal', 'going-green-transport'), 'portal', '', 'ggt-hdr__portal');

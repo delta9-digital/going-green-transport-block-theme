@@ -50,6 +50,7 @@ final class SiteLinks
 		'flat-rate' => '/flat-rate-transport/',
 		'on-demand' => '/on-demand-transport/',
 		'pricing' => '/pricing/',
+		'regional-routes' => '/pricing/regional-routes/',
 		'about' => '/about-us/',
 		'partner' => '/partner-program/',
 		'resources' => '/cannabis-transport-resources/',

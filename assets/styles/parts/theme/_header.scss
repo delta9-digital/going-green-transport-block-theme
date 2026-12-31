@@ -397,3 +397,189 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 		left: 12px;
 	}
 }
+
+// Locations mega panel (SiteHeaderPattern::locationsMenu()): one column per region, its cities under
+// it, and a footer row. Core renders each region as a nested submenu; on desktop they show inline
+// as columns, in the drawer each one collapses behind its own toggle.
+@media (min-width: 1140px) {
+	// Pinned under the bar and centered on the page (not on the Locations item), so the wide panel
+	// never runs off screen. Only the open state changes height; core keeps it hidden until hover.
+	.ggt-hdr .ggt-hdr__menu .ggt-hdr__mega.has-child.wp-block-navigation-submenu > .wp-block-navigation__submenu-container {
+		position: fixed;
+		top: calc(var(--wp-admin--admin-bar--height, 0px) + var(--wp--custom--nav--height));
+		left: 50%;
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 0 20px;
+		width: min(1040px, calc(100vw - 48px));
+		min-width: 0;
+		margin: 0;
+		padding: 24px 24px 12px;
+		transform: translateX(-50%);
+
+		// Bridge from the item (mid-bar) down to the panel, so the pointer can cross the gap.
+		&::before {
+			height: calc(var(--wp--custom--nav--height) / 2);
+		}
+	}
+
+	// Region columns: the nested submenus show inline, without their own panel styling or toggles.
+	.ggt-hdr .ggt-hdr__menu .ggt-hdr__mega .ggt-mega__region.has-child.wp-block-navigation-submenu {
+		display: block;
+
+		> .wp-block-navigation__submenu-container {
+			position: static;
+			visibility: visible;
+			opacity: 1;
+			overflow: visible;
+			width: auto;
+			height: auto;
+			min-width: 0;
+			margin: 0;
+			padding: 0;
+			gap: 0;
+			border-radius: 0;
+			box-shadow: none;
+			transform: none;
+
+			&::before {
+				content: none;
+			}
+		}
+
+		> .wp-block-navigation-submenu__toggle {
+			display: none;
+		}
+	}
+
+	.ggt-hdr .ggt-hdr__menu .ggt-hdr__mega .ggt-mega__region > .wp-block-navigation-item__content {
+		margin-block-end: 6px;
+		padding: 0 8px 10px;
+		border-block-end: 1px solid var(--wp--preset--color--line);
+		border-radius: 0;
+		color: var(--wp--preset--color--green-800);
+		font-size: var(--wp--preset--font-size--small);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		cursor: default;
+
+		&:hover {
+			background: none;
+		}
+	}
+
+	.ggt-hdr .ggt-hdr__menu .ggt-hdr__mega .ggt-mega__city > .wp-block-navigation-item__content {
+		padding: 6px 8px;
+		border-radius: 8px;
+		font-size: var(--wp--preset--font-size--body);
+		font-weight: 500;
+		line-height: 1.3;
+	}
+
+	// Footer row: "View all" on the left, "How regional routes work" on the right, under a rule.
+	.ggt-hdr .ggt-hdr__menu .ggt-hdr__mega .ggt-mega__foot {
+		margin-block-start: 14px;
+		padding-block-start: 10px;
+		border-block-start: 1px solid var(--wp--preset--color--line);
+	}
+
+	.ggt-hdr .ggt-hdr__menu .ggt-hdr__mega .ggt-mega__foot--all {
+		grid-column: 1 / span 2;
+	}
+
+	.ggt-hdr .ggt-hdr__menu .ggt-hdr__mega .ggt-mega__foot--routes {
+		display: flex;
+		grid-column: 3 / -1;
+		justify-content: flex-end;
+	}
+
+	.ggt-hdr .ggt-hdr__menu .ggt-hdr__mega .ggt-mega__foot > .wp-block-navigation-item__content {
+		padding: 8px;
+		border-radius: 8px;
+
+		&::after {
+			content: ' →';
+		}
+	}
+}
+
+// Zone under the region name: DM Mono, sentence case.
+.ggt-hdr__menu .ggt-mega__zone {
+	display: block;
+	margin-block-start: 2px;
+	color: var(--wp--preset--color--ink-muted);
+	font-family: var(--wp--preset--font-family--mono);
+	font-size: var(--wp--preset--font-size--caption);
+	font-weight: 400;
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+// Drawer: each region is one row; tapping it (core's submenu toggle, stretched over the row) opens
+// its cities. Collapsed by default so 24 cities do not push Pricing and the rest off screen.
+.ggt-hdr__menu .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content {
+	.ggt-mega__region {
+		position: relative;
+
+		> .wp-block-navigation-item__content {
+			display: flex;
+			align-items: center;
+			min-height: 48px;
+			padding: 10px 52px 10px 12px;
+			font-size: var(--wp--preset--font-size--lead-lg);
+			font-weight: 700;
+			line-height: 1.25;
+		}
+
+		.ggt-mega__zone {
+			display: inline;
+			margin-inline-start: 8px;
+		}
+
+		> .wp-block-navigation-submenu__toggle {
+			position: absolute;
+			top: 0;
+			right: 0;
+			left: 0;
+			display: flex;
+			align-items: center;
+			justify-content: flex-end;
+			width: 100%;
+			height: 48px;
+			margin: 0;
+			padding: 0 16px;
+			border: 0;
+			background: transparent;
+			color: inherit;
+			cursor: pointer;
+
+			svg {
+				display: block;
+				width: 12px;
+				height: 12px;
+				transition: transform var(--wp--custom--motion--base) var(--wp--custom--motion--ease);
+			}
+
+			&[aria-expanded='true'] svg {
+				transform: rotate(180deg);
+			}
+		}
+
+		> .wp-block-navigation__submenu-container {
+			display: none;
+			margin: 0 0 8px 12px;
+			box-shadow: none;
+		}
+
+		> .wp-block-navigation-submenu__toggle[aria-expanded='true'] + .wp-block-navigation__submenu-container {
+			display: flex;
+		}
+	}
+
+	.ggt-mega__city > .wp-block-navigation-item__content {
+		min-height: 44px;
+		padding: 10px 12px;
+		font-size: var(--wp--preset--font-size--body-md);
+		font-weight: 500;
+	}
+}
