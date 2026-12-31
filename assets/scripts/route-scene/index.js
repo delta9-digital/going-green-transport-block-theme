@@ -1,15 +1,31 @@
 /**
  * How It Works route map: enhances the server-rendered map (RouteScene.php) into the animated
- * scene. Without JavaScript the static map stays.
+ * scene. Without JavaScript the static map stays. startRouteScene / stopRouteScene let the How It
+ * Works switcher (how-switch) replace a scene in place.
  */
-export const initRouteScenes = async () => {
-	const scenes = document.querySelectorAll('.ggt-route-scene[data-map-base]');
+const scenes = new WeakMap();
+let sceneModule = null;
 
-	if (!scenes.length) {
+export const startRouteScene = async (el) => {
+	sceneModule = sceneModule || import('./scene');
+	const { RouteScene } = await sceneModule;
+
+	if (!el.isConnected || scenes.has(el)) {
 		return;
 	}
 
-	const { RouteScene } = await import('./scene');
+	const scene = new RouteScene(el);
+	scenes.set(el, scene);
+	scene.init();
+};
 
-	scenes.forEach((el) => new RouteScene(el).init());
+export const stopRouteScene = (el) => {
+	scenes.get(el)?.destroy();
+	scenes.delete(el);
+};
+
+export const initRouteScenes = async () => {
+	const elements = document.querySelectorAll('.ggt-route-scene[data-map-base]');
+
+	await Promise.all([...elements].map(startRouteScene));
 };

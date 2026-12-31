@@ -133,7 +133,14 @@ export class RouteScene {
 		this.base = element.dataset.mapBase || '';
 		this.story = element.closest('.js-block-scroll-story');
 		this.data = DATA[this.variant];
-		this.state = { step: 0, local: 0, count: LAST + 1 };
+		// Start from the story's current step: when the How It Works switcher swaps a scene in mid-page,
+		// the reader is already partway down and no change event comes until the next scroll.
+		const step = Number(this.story?.dataset.activeStep);
+		const local = parseFloat(this.story?.style.getPropertyValue('--scroll-story-progress'));
+		const count = Number(this.story?.style.getPropertyValue('--scroll-story-count'));
+		this.state = { step: step >= 0 ? step : 0, local: local >= 0 ? local : 0, count: count || LAST + 1 };
+		this.abort = new AbortController();
+		this.resize = null;
 		this.tipIds = { pick: '', drop: '' };
 		this.geo = null;
 	}
@@ -158,9 +165,16 @@ export class RouteScene {
 		this.story?.addEventListener('scroll-story:change', (event) => {
 			this.state = { step: event.detail.step, local: event.detail.progress, count: event.detail.count || LAST + 1 };
 			this.render();
-		});
-		new ResizeObserver(() => this.render()).observe(this.el);
+		}, { signal: this.abort.signal });
+		this.resize = new ResizeObserver(() => this.render());
+		this.resize.observe(this.el);
 		this.render();
+	};
+
+	// Stop listening (the switcher replaces this scene's element with the other variant).
+	destroy = () => {
+		this.abort.abort();
+		this.resize?.disconnect();
 	};
 
 	build = () => {
