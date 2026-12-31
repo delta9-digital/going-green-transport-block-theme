@@ -1,21 +1,39 @@
 /**
- * How It Works switcher (/pricing/ and /pricing/regional-routes/): the On-Demand and Regional Routes
- * cards swap the page content in place instead of loading the other page.
+ * How It Works switcher (home, /pricing/, /pricing/regional-routes/): the On-Demand and Regional
+ * Routes cards swap the section's content in place, with a fade, instead of loading another page.
  *
- * Both URLs stay real, server-rendered pages (crawlable, shareable). A click fetches the other page
- * and copies in what differs: the hero and, inside the scroll story, the map panel and each step.
- * The scroll-story wrapper and its step elements stay, so the blocks plugin's ScrollStory keeps
- * running; the map is restarted on the new markup. The address bar and title follow, and Back /
- * Forward swap back. Without JavaScript, with a modifier key, or if the other page's story does not
- * have the same steps, the cards are plain links.
+ * The cards stay real links to /pricing/ and /pricing/regional-routes/ (server-rendered, crawlable;
+ * without JavaScript or with a modifier key they open the page). A click fetches that page and
+ * copies in its scroll story: the map panel and each step. The scroll-story wrapper and its step
+ * elements stay, so the blocks plugin's ScrollStory keeps running; the map restarts on the new
+ * markup. On the two pricing pages the hero is swapped too (on the home page it is the home hero).
+ *
+ * The address keeps its path and gets a hash (#pricing-routes / #pricing-on-demand): Back and
+ * Forward swap back, and a link with the hash opens the page on that option, scrolled to the cards.
  */
 import { startRouteScene, stopRouteScene } from '../route-scene';
 
 const SECTION = '.ggt-sec--how-it-works';
 const CARD = `${SECTION} .ggt-card-link`;
-const pages = new Map();
+const FADE_OUT = 180;
 
+// Hash => page whose scroll story it shows, and the map variant each of those pages renders.
+const HASHES = {
+	'#pricing-on-demand': '/pricing/',
+	'#pricing-routes': '/pricing/regional-routes/',
+};
+const VARIANTS = {
+	'on-demand': '/pricing/',
+	regional: '/pricing/regional-routes/',
+};
+
+const pages = new Map();
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms) => new Promise((resolve) => {
+	window.setTimeout(resolve, ms);
+});
 const pathOf = (url) => new URL(url, window.location.href).pathname.replace(/\/?$/, '/');
+const hashFor = (path) => Object.keys(HASHES).find((hash) => HASHES[hash] === path) || '';
 
 const fetchPage = (url) => {
 	const path = pathOf(url);
@@ -39,56 +57,151 @@ const fetchPage = (url) => {
 	return pages.get(path);
 };
 
-// Copy the other page's content in. Returns false (nothing changed) if the stories do not match.
-const swapIn = (doc) => {
-	const story = document.querySelector(`${SECTION} .js-block-scroll-story`);
-	const next = doc.querySelector(`${SECTION} .js-block-scroll-story`);
-	const panel = story?.querySelector('.js-block-scroll-story-panel');
-	const nextPanel = next?.querySelector('.js-block-scroll-story-panel');
-	const steps = story ? [...story.querySelectorAll('.js-block-scroll-story-step')] : [];
-	const nextSteps = next ? [...next.querySelectorAll('.js-block-scroll-story-step')] : [];
+// What fades: the map panel, every step except the card row (the cards stay put), and the hero
+// when it is swapped. Nested groups that hold the cards are split so only their other content fades.
+const fadeTargets = (story, withHero) => {
+	const targets = [];
 
-	if (!panel || !nextPanel || !steps.length || steps.length !== nextSteps.length) {
-		return false;
-	}
+	const collect = (el) => {
+		[...el.children].forEach((child) => {
+			if (child.matches('.ggt-card-link') || child.querySelector(':scope > .ggt-card-link')) {
+				return;
+			}
 
-	panel.querySelectorAll('.ggt-route-scene').forEach(stopRouteScene);
-	panel.innerHTML = nextPanel.innerHTML;
-	steps.forEach((step, index) => {
-		step.innerHTML = nextSteps[index].innerHTML;
+			if (child.querySelector('.ggt-card-link')) {
+				collect(child);
+			} else {
+				targets.push(child);
+			}
+		});
+	};
+
+	targets.push(story.querySelector('.js-block-scroll-story-panel'));
+	story.querySelectorAll('.js-block-scroll-story-step').forEach((step) => {
+		if (step.querySelector('.ggt-card-link')) {
+			collect(step);
+		} else {
+			targets.push(step);
+		}
 	});
 
-	const hero = document.querySelector('.ggt-sec--hero');
-	const nextHero = doc.querySelector('.ggt-sec--hero');
-
-	if (hero && nextHero) {
-		hero.innerHTML = nextHero.innerHTML;
+	if (withHero) {
+		targets.push(document.querySelector('.ggt-sec--hero'));
 	}
 
-	panel.querySelectorAll('.ggt-route-scene[data-map-base]').forEach(startRouteScene);
-	document.title = doc.title;
-
-	// Heights may have changed: let ScrollStory re-measure.
-	window.dispatchEvent(new window.Event('scroll'));
-
-	return true;
+	return targets.filter(Boolean);
 };
 
 export const initHowSwitch = () => {
-	if (!document.querySelector(`${CARD} a[href]`) || !window.history?.pushState || !window.DOMParser) {
+	const story = document.querySelector(`${SECTION} .js-block-scroll-story`);
+
+	if (!story || !document.querySelector(`${CARD} a[href]`) || !window.history?.pushState || !window.DOMParser) {
 		return;
 	}
 
-	let shown = pathOf(window.location.href);
+	// The page's own story (by its map variant: the home page shows the On-Demand one) is what shows
+	// with no hash. On the two pricing pages the hero belongs to the story and swaps with it.
+	const page = pathOf(window.location.href);
+	const home = VARIANTS[story.querySelector('.ggt-route-scene')?.dataset.variant] || page;
+	const swapsHero = Object.values(HASHES).includes(page);
+	let shown = home;
+	let busy = Promise.resolve();
 
-	const show = async (url) => {
-		const doc = await fetchPage(url);
+	// Copy the other page's story in. Returns false (nothing changed) if the stories do not match.
+	const swapIn = (doc) => {
+		const next = doc.querySelector(`${SECTION} .js-block-scroll-story`);
+		const panel = story.querySelector('.js-block-scroll-story-panel');
+		const nextPanel = next?.querySelector('.js-block-scroll-story-panel');
+		const steps = [...story.querySelectorAll('.js-block-scroll-story-step')];
+		const nextSteps = next ? [...next.querySelectorAll('.js-block-scroll-story-step')] : [];
 
-		if (!swapIn(doc)) {
-			throw new Error('layout mismatch');
+		if (!panel || !nextPanel || !steps.length || steps.length !== nextSteps.length) {
+			return false;
 		}
 
-		shown = pathOf(url);
+		panel.querySelectorAll('.ggt-route-scene').forEach(stopRouteScene);
+		panel.innerHTML = nextPanel.innerHTML;
+		steps.forEach((step, index) => {
+			step.innerHTML = nextSteps[index].innerHTML;
+		});
+
+		const hero = document.querySelector('.ggt-sec--hero');
+		const nextHero = doc.querySelector('.ggt-sec--hero');
+
+		if (swapsHero && hero && nextHero) {
+			hero.innerHTML = nextHero.innerHTML;
+		}
+
+		panel.querySelectorAll('.ggt-route-scene[data-map-base]').forEach(startRouteScene);
+
+		// Heights may have changed: let ScrollStory re-measure.
+		window.dispatchEvent(new window.Event('scroll'));
+
+		return true;
+	};
+
+	// Fade out, swap, fade in. `keep` is a card link to hold in place on screen (and keep focused).
+	const show = (path, keep = null) => {
+		busy = busy.then(async () => {
+			if (path === shown) {
+				return;
+			}
+
+			const motion = !reducedMotion();
+			const index = keep ? [...document.querySelectorAll(CARD)].indexOf(keep.closest('.ggt-card-link')) : -1;
+			const top = keep?.getBoundingClientRect().top;
+			const hadFocus = keep && document.activeElement === keep;
+			const out = fadeTargets(story, swapsHero);
+
+			out.forEach((el) => el.classList.add('ggt-fade', 'is-faded'));
+
+			const [doc] = await Promise.all([fetchPage(path), wait(motion ? FADE_OUT : 0)]);
+
+			if (!swapIn(doc)) {
+				out.forEach((el) => el.classList.remove('is-faded'));
+				throw new Error('layout mismatch');
+			}
+
+			shown = path;
+
+			// Switching back is then instant (the page's own story is fetched from its pricing page).
+			fetchPage(home).catch(() => {});
+
+			// New nodes start hidden, then everything fades back in on the next frame.
+			const back = fadeTargets(story, swapsHero);
+			back.forEach((el) => el.classList.add('ggt-fade', 'is-faded'));
+
+			const card = index >= 0 ? document.querySelectorAll(CARD)[index] : null;
+			const link = card?.querySelector('a[href]');
+
+			if (link) {
+				window.scrollBy(0, link.getBoundingClientRect().top - top);
+
+				if (hadFocus) {
+					link.focus({ preventScroll: true });
+				}
+			}
+
+			window.requestAnimationFrame(() => {
+				window.requestAnimationFrame(() => {
+					[...out, ...back].forEach((el) => el.classList.remove('is-faded'));
+				});
+			});
+		});
+
+		return busy;
+	};
+
+	// Path to show for the current address: a switcher hash, the page's own story with no hash, or
+	// null for any other hash (#compare and the like leave the story as it is).
+	const wanted = () => {
+		const { hash } = window.location;
+
+		if (!hash) {
+			return home;
+		}
+
+		return HASHES[hash] || null;
 	};
 
 	document.addEventListener('click', async (event) => {
@@ -99,25 +212,20 @@ export const initHowSwitch = () => {
 		}
 
 		const url = new URL(link.href, window.location.href);
+		const path = pathOf(url);
 
-		if (url.origin !== window.location.origin) {
+		if (url.origin !== window.location.origin || !hashFor(path)) {
 			return;
 		}
 
 		event.preventDefault();
 
-		if (pathOf(url) === shown) {
+		if (path === shown) {
 			return;
 		}
 
-		// Keep the clicked card where it was on screen, and keep focus on it.
-		const cards = [...document.querySelectorAll(CARD)];
-		const index = cards.indexOf(link.closest('.ggt-card-link'));
-		const top = link.getBoundingClientRect().top;
-		const hadFocus = document.activeElement === link;
-
 		try {
-			await show(url.href);
+			await show(path, link);
 		} catch {
 			window.location.href = url.href;
 			return;
@@ -125,25 +233,15 @@ export const initHowSwitch = () => {
 
 		// Keep the existing state: WordPress's Interactivity runtime reloads the page on Back / Forward
 		// to any entry whose state lacks its wpInteractivityId.
-		window.history.pushState({ ...window.history.state, ggtHowSwitch: true }, '', url.pathname + url.search);
-
-		const card = document.querySelectorAll(CARD)[index];
-		const newLink = card?.querySelector('a[href]');
-
-		if (newLink) {
-			window.scrollBy(0, newLink.getBoundingClientRect().top - top);
-
-			if (hadFocus) {
-				newLink.focus({ preventScroll: true });
-			}
-		}
+		const target = path === home ? `${window.location.pathname}${window.location.search}` : `${window.location.pathname}${window.location.search}${hashFor(path)}`;
+		window.history.pushState({ ...window.history.state, ggtHowSwitch: true }, '', target);
 	});
 
 	// Fetch the other page as soon as the pointer or focus reaches a card.
 	const prefetch = (event) => {
 		const link = event.target.closest?.(`${CARD} a[href]`) || event.target.closest?.(CARD)?.querySelector('a[href]');
 
-		if (link && pathOf(link.href) !== shown && new URL(link.href, window.location.href).origin === window.location.origin) {
+		if (link && hashFor(pathOf(link.href)) && pathOf(link.href) !== shown) {
 			fetchPage(link.href).catch(() => {});
 		}
 	};
@@ -151,21 +249,26 @@ export const initHowSwitch = () => {
 	document.addEventListener('pointerover', prefetch, { passive: true });
 	document.addEventListener('focusin', prefetch);
 
-	// Back / Forward between the switcher's pages. Hash-only entries (#compare) keep the same path, and
-	// other pages are not ours: both are left alone.
-	const paths = new Set([shown, ...[...document.querySelectorAll(`${CARD} a[href]`)].map((link) => pathOf(link.href))]);
+	// Back / Forward, or a hash typed into the address bar.
+	window.addEventListener('popstate', () => {
+		const path = wanted();
 
-	window.addEventListener('popstate', async () => {
-		const path = pathOf(window.location.href);
-
-		if (path === shown || !paths.has(path)) {
-			return;
-		}
-
-		try {
-			await show(window.location.href);
-		} catch {
-			window.location.reload();
+		if (path && path !== shown) {
+			show(path).catch(() => window.location.reload());
 		}
 	});
+
+	// Opened with a switcher hash: show that option and bring the cards into view under the header.
+	const initial = wanted();
+
+	if (window.location.hash && initial) {
+		show(initial).catch(() => {}).then(() => {
+			const header = document.querySelector('header.wp-block-template-part')?.offsetHeight || 0;
+			const section = document.querySelector(SECTION);
+
+			if (section) {
+				window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY - header, behavior: 'instant' });
+			}
+		});
+	}
 };

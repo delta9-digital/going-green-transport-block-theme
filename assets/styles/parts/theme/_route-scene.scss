@@ -733,3 +733,17 @@ $ease: cubic-bezier(0.2, 0, 0, 1);
 .ggt-email-meta__sep {
 	display: none;
 }
+
+// How It Works switcher (assets/scripts/how-switch): content fades out, swaps, and fades back in.
+.ggt-fade {
+	transition: opacity 0.28s var(--wp--custom--motion--ease, ease);
+
+	&.is-faded {
+		opacity: 0;
+		transition-duration: 0.18s;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
