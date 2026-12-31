@@ -313,8 +313,7 @@ class SiteHeaderPattern extends AbstractBlockPattern
 			. $this->link(\__('Resources', 'going-green-transport'), 'resources')
 			. $this->link(\__('About Us', 'going-green-transport'), 'about')
 			. $this->link(\__('Partners', 'going-green-transport'), 'partner')
-			// Drawer row only: on desktop the bar shows its own Portal link after Get a Quote ($portal below).
-			// The lock icon is CSS (_header.scss).
+			// Last in the bar, right before Get a Quote; the lock icon is CSS (_header.scss).
 			. $this->link(\__('Customer Portal', 'going-green-transport'), 'portal', '', 'ggt-hdr__portal');
 
 		// Drawer only (hidden in the desktop bar): quote button and tap-to-call.
@@ -346,13 +345,6 @@ class SiteHeaderPattern extends AbstractBlockPattern
 			. "<div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"{$quote}\">{$ctaText}</a></div>\n"
 			. "<!-- /wp:button --></div>\n<!-- /wp:buttons -->\n";
 
-		// Desktop bar: Customer Portal after Get a Quote, at the far right. It sits outside the navigation
-		// (the button is not part of it), so the navigation's own Portal item stays for the drawer and is
-		// hidden on desktop (_header.scss).
-		$portalUrl = \esc_url(SiteLinks::url('portal'));
-		$portalText = \esc_html__('Customer Portal', 'going-green-transport');
-		$portal = "<!-- wp:paragraph {\"className\":\"ggt-hdr__portal-bar\"} -->\n<p class=\"ggt-hdr__portal-bar\"><a href=\"{$portalUrl}\">{$portalText}</a></p>\n<!-- /wp:paragraph -->\n";
-
 		// No id="top" here: the header is sticky, so a #top link aimed at it would never scroll. With no
 		// element called "top", the footer's Back to Top link scrolls to the top of the document.
 		return "<!-- wp:group {\"align\":\"full\",\"className\":\"ggt-hdr\",\"layout\":{\"type\":\"constrained\"}} -->\n<div class=\"wp-block-group alignfull ggt-hdr\">"
@@ -361,7 +353,6 @@ class SiteHeaderPattern extends AbstractBlockPattern
 			. "<!-- wp:group {\"className\":\"ggt-hdr__right\",\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\",\"justifyContent\":\"right\"}} -->\n<div class=\"wp-block-group ggt-hdr__right\">"
 			. $nav
 			. $cta
-			. $portal
 			. "</div>\n<!-- /wp:group -->\n"
 			. "</div>\n<!-- /wp:group -->\n"
 			. "</div>\n<!-- /wp:group -->";

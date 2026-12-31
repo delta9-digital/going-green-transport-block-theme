@@ -137,8 +137,7 @@ header.wp-block-template-part:has(.ggt-hdr) {
 // Customer Portal (GGT's app): a plain nav link with a 15px stroke lock drawn in the text colour.
 $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
 
-// Two Portal links: the navigation item (drawer) and the bar link after Get a Quote (desktop).
-:is(.ggt-hdr__menu .ggt-hdr__portal > .wp-block-navigation-item__content, .ggt-hdr .ggt-hdr__portal-bar a) {
+.ggt-hdr__menu .ggt-hdr__portal > .wp-block-navigation-item__content {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -150,38 +149,6 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 		height: 15px;
 		background: currentColor;
 		mask: $ggt-lock center / contain no-repeat;
-	}
-}
-
-// Bar Portal link: same type as the top-level links. Desktop only; below 1140px the drawer has it.
-.ggt-hdr .ggt-hdr__portal-bar {
-	display: none;
-	flex: none;
-	margin: 0;
-	font-family: var(--wp--preset--font-family--heading);
-	font-size: var(--wp--preset--font-size--body);
-	font-weight: 600;
-	line-height: 1.2;
-	white-space: nowrap;
-
-	a {
-		color: var(--wp--preset--color--green-800);
-		text-decoration: none;
-
-		&:hover,
-		&:focus-visible {
-			color: var(--wp--preset--color--green-500);
-		}
-	}
-}
-
-@media (min-width: 1140px) {
-	.ggt-hdr .ggt-hdr__portal-bar {
-		display: block;
-	}
-
-	.ggt-hdr__menu .wp-block-navigation__container > .ggt-hdr__portal {
-		display: none;
 	}
 }
 
