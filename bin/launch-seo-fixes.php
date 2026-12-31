@@ -182,8 +182,8 @@ if ($ggtThanks && get_post_meta($ggtThanks->ID, '_yoast_wpseo_meta-robots-noinde
 
 WP_CLI::log('4. Meta descriptions');
 $ggtDescriptions = [
-	'how-it-works' => "How Going Green Transport moves cannabis in Minnesota: a direct On-Demand run or a stop on your zone's Regional Route. GPS-tracked, Metrc-aligned.",
-	'how-it-works/regional-routes' => 'Five Minnesota zones, each with its own route day. Book a stop on Central, Northeast, Southeast, Northwest or Southwest routes at a flat $150 or $250.',
+	'pricing' => "How Going Green Transport moves cannabis in Minnesota: a direct On-Demand run or a stop on your zone's Regional Route. GPS-tracked, Metrc-aligned.",
+	'pricing/regional-routes' => 'Five Minnesota zones, each with its own route day. Book a stop on Central, Northeast, Southeast, Northwest or Southwest routes at a flat $150 or $250.',
 	'on-demand-transport' => 'A direct, GPS-tracked cannabis transport run on your schedule: a two-person team drives straight from your pickup to your drop-off anywhere in Minnesota.',
 	'flat-rate-transport' => 'Flat-rate cannabis transport in Minnesota: $150 from the Twin Cities metro to St. Cloud, $250 beyond 150 miles. Same-day delivery, Metrc-aligned.',
 	'partner-program' => 'Licensed transporters, wholesalers and micro- and mezzobusinesses: hand your Minnesota cannabis transport to us and earn referral fees at partner rates.',

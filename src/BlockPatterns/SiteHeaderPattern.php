@@ -150,8 +150,8 @@ class SiteHeaderPattern extends AbstractBlockPattern
 	 */
 	protected function getContent(): string
 	{
-		// Pricing: the label links to How It Works (it carries the prices); the panel lists the two plans.
-		$pricing = '<!-- wp:navigation-submenu ' . \wp_json_encode(['label' => \__('Pricing', 'going-green-transport'), 'url' => SiteLinks::url('how-it-works'), 'kind' => 'custom', 'isTopLevelItem' => true], \JSON_UNESCAPED_SLASHES) . " -->\n"
+		// Pricing: the label links to /pricing/ (the old How It Works page); the panel lists the two plans.
+		$pricing = '<!-- wp:navigation-submenu ' . \wp_json_encode(['label' => \__('Pricing', 'going-green-transport'), 'url' => SiteLinks::url('pricing'), 'kind' => 'custom', 'isTopLevelItem' => true], \JSON_UNESCAPED_SLASHES) . " -->\n"
 			. $this->link(\__('Flat-Rate Transport', 'going-green-transport'), 'flat-rate', \__('Regional routes on set days · $150 / $250', 'going-green-transport'))
 			. $this->link(\__('On-Demand Transport', 'going-green-transport'), 'on-demand', \__('Any day, direct run · priced per request', 'going-green-transport'))
 			. "<!-- /wp:navigation-submenu -->\n";

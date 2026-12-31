@@ -3,9 +3,10 @@
 /**
  * Site URLs used by the header and footer patterns, in one place.
  *
- * Paths point at the pages that exist today. Flat-Rate, On-Demand and How It Works are the
+ * Paths point at the pages that exist today. Flat-Rate and On-Demand are the
  * proposed slugs (BUILD-PLAN §2). The locations hub is /locations/ (301 from the old
- * /cannabis-transport-locations-mn/, Redirection plugin).
+ * /cannabis-transport-locations-mn/, Redirection plugin). /pricing/ was /how-it-works/ until
+ * 2026-12-30; both old paths 301 to the /pricing/ ones (Redirection plugin).
  *
  * @package GoingGreenTransportTheme\BlockPatterns
  */
@@ -48,7 +49,7 @@ final class SiteLinks
 		'locations' => '/locations/',
 		'flat-rate' => '/flat-rate-transport/',
 		'on-demand' => '/on-demand-transport/',
-		'how-it-works' => '/how-it-works/',
+		'pricing' => '/pricing/',
 		'about' => '/about-us/',
 		'partner' => '/partner-program/',
 		'resources' => '/cannabis-transport-resources/',
