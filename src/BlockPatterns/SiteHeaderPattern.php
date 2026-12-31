@@ -150,7 +150,8 @@ class SiteHeaderPattern extends AbstractBlockPattern
 	 */
 	protected function getContent(): string
 	{
-		$pricing = '<!-- wp:navigation-submenu ' . \wp_json_encode(['label' => \__('Pricing', 'going-green-transport'), 'kind' => 'custom', 'isTopLevelItem' => true]) . " -->\n"
+		// Pricing: the label links to How It Works (it carries the prices); the panel lists the two plans.
+		$pricing = '<!-- wp:navigation-submenu ' . \wp_json_encode(['label' => \__('Pricing', 'going-green-transport'), 'url' => SiteLinks::url('how-it-works'), 'kind' => 'custom', 'isTopLevelItem' => true], \JSON_UNESCAPED_SLASHES) . " -->\n"
 			. $this->link(\__('Flat-Rate Transport', 'going-green-transport'), 'flat-rate', \__('Regional routes on set days · $150 / $250', 'going-green-transport'))
 			. $this->link(\__('On-Demand Transport', 'going-green-transport'), 'on-demand', \__('Any day, direct run · priced per request', 'going-green-transport'))
 			. "<!-- /wp:navigation-submenu -->\n";
@@ -168,7 +169,6 @@ class SiteHeaderPattern extends AbstractBlockPattern
 		$items = $services
 			. $this->link(\__('Locations', 'going-green-transport'), 'locations')
 			. $pricing
-			. $this->link(\__('How It Works', 'going-green-transport'), 'how-it-works')
 			. $this->link(\__('About Us', 'going-green-transport'), 'about')
 			. $this->link(\__('Resources', 'going-green-transport'), 'resources')
 			. $this->link(\__('Partners', 'going-green-transport'), 'partner')
