@@ -363,15 +363,15 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 	}
 
 	.ggt-hdr .ggt-hdr__menu .has-child.wp-block-navigation-submenu:has(.ggt-nav-icon) > .wp-block-navigation__submenu-container {
-		min-width: 330px;
+		min-width: 340px;
 	}
 }
 
 .ggt-hdr .ggt-hdr__menu .has-child .wp-block-navigation__submenu-container .wp-block-navigation-item__content:has(.ggt-nav-icon) {
 	position: relative;
 	justify-content: center;
-	min-height: 60px;
-	padding-inline-start: 62px;
+	min-height: 64px;
+	padding-inline-start: 72px;
 }
 
 // Plain glyph, no circle behind it. The SVGs are drawn on a square 48px canvas with an 8px margin
@@ -380,8 +380,8 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 	position: absolute;
 	top: 50%;
 	left: 14px;
-	width: 40px;
-	height: 40px;
+	width: 50px;
+	height: 50px;
 	padding: 0;
 	box-sizing: border-box;
 	object-fit: contain;
@@ -390,7 +390,7 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 
 .ggt-hdr__menu .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content .has-child .wp-block-navigation__submenu-container {
 	.wp-block-navigation-item__content:has(.ggt-nav-icon) {
-		padding-inline-start: 60px;
+		padding-inline-start: 70px;
 	}
 
 	.ggt-nav-icon {
@@ -509,10 +509,10 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 	}
 }
 
-// Zone under the region name: DM Mono, sentence case.
+// Zone above the region name: DM Mono, sentence case.
 .ggt-hdr__menu .ggt-mega__zone {
 	display: block;
-	margin-block-start: 2px;
+	margin-block-end: 4px;
 	color: var(--wp--preset--color--ink-muted);
 	font-family: var(--wp--preset--font-family--mono);
 	font-size: var(--wp--preset--font-size--caption);
@@ -546,8 +546,7 @@ $ggt-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 	}
 
 	.ggt-mega__zone {
-		display: inline;
-		margin-inline-start: 8px;
+		margin-block-end: 2px;
 	}
 
 	.ggt-hdr__mega--js .ggt-mega__region {

@@ -141,8 +141,9 @@ class SiteHeaderPattern extends AbstractBlockPattern
 			// Short names in the menu: "Central Minnesota" reads "Central", like the other four regions.
 			$label = \esc_html((string) \preg_replace('/\s+Minnesota$/i', '', $region['name']));
 
+			// Zone first: it shows above the region name (_header.scss).
 			if ($region['zone'] !== '') {
-				$label .= ' <span class="ggt-mega__zone">' . \esc_html($region['zone']) . '</span>';
+				$label = '<span class="ggt-mega__zone">' . \esc_html($region['zone']) . '</span> ' . $label;
 			}
 
 			// No URL: the region name is a column heading. In the drawer its toggle opens the cities.
@@ -231,7 +232,7 @@ class SiteHeaderPattern extends AbstractBlockPattern
 		// Panel icon: a theme SVG in front of the label (core runs the label through wp_kses_post).
 		if ($icon) {
 			$src = \esc_url(\get_theme_file_uri("assets/images/icons/{$icon}.svg"));
-			$label = "<img class=\"ggt-nav-icon\" src=\"{$src}\" alt=\"\" width=\"40\" height=\"40\"/>" . \esc_html($label);
+			$label = "<img class=\"ggt-nav-icon\" src=\"{$src}\" alt=\"\" width=\"50\" height=\"50\"/>" . \esc_html($label);
 		}
 
 		$attrs = ['label' => $label, 'url' => SiteLinks::url($key), 'kind' => 'custom', 'isTopLevelLink' => $description === ''];
