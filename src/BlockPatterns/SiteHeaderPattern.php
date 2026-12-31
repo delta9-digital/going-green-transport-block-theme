@@ -138,7 +138,8 @@ class SiteHeaderPattern extends AbstractBlockPattern
 		$columns = '';
 
 		foreach ($regions as $region) {
-			$label = \esc_html($region['name']);
+			// Short names in the menu: "Central Minnesota" reads "Central", like the other four regions.
+			$label = \esc_html((string) \preg_replace('/\s+Minnesota$/i', '', $region['name']));
 
 			if ($region['zone'] !== '') {
 				$label .= ' <span class="ggt-mega__zone">' . \esc_html($region['zone']) . '</span>';
